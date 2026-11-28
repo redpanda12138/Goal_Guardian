@@ -42,7 +42,7 @@
       </view>
       <template v-for="(message, index) in messages" :key="message.id">
         <view class="message-content-item">
-          <message-content :auto-hint="messages.auto_text_shadow" :auto-play="accountSetting.auto_playing_voice"
+          <message-content :auto-hint="accountSetting.auto_text_shadow" :auto-play="accountSetting.auto_playing_voice"
             :auto-pronunciation="accountSetting.auto_pronunciation" :message="message"
             @confirm-tool="onToolConfirm(message)"
             @cancel-tool="onToolCancel(message)"

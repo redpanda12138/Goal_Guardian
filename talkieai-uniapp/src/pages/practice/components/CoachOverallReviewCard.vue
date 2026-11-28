@@ -141,15 +141,18 @@ const staleHintText = computed(() => {
   return `Data may be outdated | ${props.lastUpdatedAt}`;
 });
 
-const completionRateTrend = computed(() =>
-  Array.isArray(props.review?.completion_rate_trend) ? props.review?.completion_rate_trend : []
-);
-const planVsDoneTrend = computed(() =>
-  Array.isArray(props.review?.plan_vs_done_trend) ? props.review?.plan_vs_done_trend : []
-);
-const cumulativeProgressTrend = computed(() =>
-  Array.isArray(props.review?.cumulative_progress_trend) ? props.review?.cumulative_progress_trend : []
-);
+const completionRateTrend = computed(() => {
+  const trend = props.review?.completion_rate_trend;
+  return Array.isArray(trend) ? trend : [];
+});
+const planVsDoneTrend = computed(() => {
+  const trend = props.review?.plan_vs_done_trend;
+  return Array.isArray(trend) ? trend : [];
+});
+const cumulativeProgressTrend = computed(() => {
+  const trend = props.review?.cumulative_progress_trend;
+  return Array.isArray(trend) ? trend : [];
+});
 
 const isEmpty = computed(
   () =>
