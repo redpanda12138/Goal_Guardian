@@ -24,6 +24,7 @@
 /.cursor/
 /.vscode/
 /.worktrees/
+/output/application-backups/
 /tasks/
 /.codexignore
 /tmp_bloom_extracted.txt
