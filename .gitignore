@@ -4,6 +4,7 @@
 /talkieai-server/myenv/
 /talkieai-server/.venv-oa/
 /talkieai-server/.venv-main/
+/talkieai-server/.venv-adaptive-tests/
 /talkieai-server/.pytest_cache/
 /talkieai-server/uploads/
 /talkieai-server/app.db

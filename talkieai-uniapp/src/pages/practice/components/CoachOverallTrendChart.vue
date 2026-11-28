@@ -88,8 +88,6 @@ const TOP_PADDING_PERCENT = 22;
 const BASELINE_PERCENT = 84;
 const BAR_MAX_HEIGHT_PERCENT = 72;
 
-let chartInstanceSequence = 0;
-
 const props = withDefaults(
   defineProps<{
     title: string;
@@ -114,8 +112,12 @@ const props = withDefaults(
   }
 );
 
-const componentInstance = getCurrentInstance()?.proxy;
-const canvasId = `coach-trend-canvas-${++chartInstanceSequence}`;
+const componentInternalInstance = getCurrentInstance();
+const componentInstance = componentInternalInstance?.proxy;
+// App-plus can resolve canvas contexts globally even when a selector query is
+// scoped to a custom component. Vue's instance uid keeps the line and area
+// canvases distinct when both charts are mounted on the same review card.
+const canvasId = `coach-trend-canvas-${componentInternalInstance?.uid}`;
 let drawTimer: ReturnType<typeof setTimeout> | null = null;
 
 const showLegend = computed(
@@ -370,10 +372,12 @@ const chartAriaLabel = computed(() => {
   gap: 10rpx;
   margin-top: 12rpx;
   min-height: 168rpx;
+  overflow-x: auto;
+  padding-bottom: 4rpx;
 }
 
 .overall-trend-col {
-  flex: 1;
+  flex: 1 0 104rpx;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -399,12 +403,12 @@ const chartAriaLabel = computed(() => {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 8rpx;
+  gap: 12rpx;
 }
 
 .overall-trend-bar-wrap {
   flex: none;
-  width: 22rpx;
+  width: 36rpx;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -422,7 +426,7 @@ const chartAriaLabel = computed(() => {
 
 .overall-trend-bar {
   flex: none;
-  width: 20rpx;
+  width: 36rpx;
   border-radius: 999rpx 999rpx 0 0;
 }
 

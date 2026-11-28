@@ -61,12 +61,24 @@ test("redraws after tab visibility changes and keeps points on the canvas path",
   assert.doesNotMatch(chartSource, /class="overall-trend-point"/);
 });
 
-test("uses an opaque-enough area fill and narrow grouped bars", () => {
+test("assigns each canvas a component-instance id so line and area charts do not collide", () => {
+  assert.match(chartSource, /const componentInternalInstance = getCurrentInstance\(\)/);
+  assert.match(
+    chartSource,
+    /const canvasId = `coach-trend-canvas-\$\{componentInternalInstance\?\.uid\}`/
+  );
+  assert.doesNotMatch(chartSource, /chartInstanceSequence/);
+});
+
+test("uses an opaque-enough area fill and readable grouped bars", () => {
   assert.match(
     chartSource,
     /setFillStyle\("rgba\(124,\s*58,\s*237,\s*0\.(?:2[5-9]|[3-9]\d?)\)"\)/
   );
-  assert.match(chartSource, /\.overall-trend-bar\s*\{[\s\S]*?width:\s*(?:1[6-9]|2[0-2])rpx/);
+  assert.match(chartSource, /\.overall-trend-bar\s*\{[\s\S]*?width:\s*36rpx/);
+  assert.match(chartSource, /\.overall-trend-bars\s*\{[\s\S]*?gap:\s*12rpx/);
+  assert.match(chartSource, /\.overall-trend-col\s*\{[\s\S]*?flex:\s*1 0 104rpx/);
+  assert.match(chartSource, /\.overall-trend-chart\s*\{[\s\S]*?overflow-x:\s*auto/);
 });
 
 test("shows grouped bar values and keeps every chart inside its card", () => {
