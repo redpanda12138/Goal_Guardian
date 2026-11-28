@@ -583,7 +583,7 @@ async def send_message(
     发送消息到当前代理
     
     根据turn_index判断当前是哪个代理（SOA/GRA/SCA），然后转发消息
-    这里简化处理：依次尝试SOA、GRA、SCA，直到成功
+    每条旧流程消息只转发到选定代理，失败时不跨代理重试。
     """
     try:
         patient_id = _get_patient_id_and_release_db(db, account_id)
@@ -611,32 +611,16 @@ async def send_message(
         # GRA: turn_index 7-13
         # SCA: turn_index 14-15
         if dto.turn_index <= 6:
-            # 尝试SOA
-            try:
-                result = await MASGatewayService.call_mas_service(
-                    "soa",
-                    "/receive_message",
-                    data=message_data
-                )
-                return ApiResponse(data=result)
-            except Exception as e:
-                logging.warning(f"SOA message failed, trying other agents: {e}")
-        
-        if dto.turn_index <= 13:
-            # 尝试GRA
-            try:
-                result = await MASGatewayService.call_mas_service(
-                    "gra",
-                    "/receive_message",
-                    data=message_data
-                )
-                return ApiResponse(data=result)
-            except Exception as e:
-                logging.warning(f"GRA message failed, trying SCA: {e}")
-        
-        # 尝试SCA
+            selected_agent = "soa"
+        elif dto.turn_index <= 13:
+            selected_agent = "gra"
+        else:
+            selected_agent = "sca"
+
+        # A lost response does not prove the selected agent failed to commit.
+        # Forwarding to another agent could persist this same user turn twice.
         result = await MASGatewayService.call_mas_service(
-            "sca",
+            selected_agent,
             "/receive_message",
             data=message_data
         )
