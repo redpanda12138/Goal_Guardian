@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
-const innerAudioContext = ref(null);
+const innerAudioContext = ref<ReturnType<typeof uni.createInnerAudioContext> | null>(null);
 interface Listener {
     playing?: () => void;
     success?: () => void;

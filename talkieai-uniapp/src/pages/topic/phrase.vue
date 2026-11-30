@@ -28,6 +28,7 @@
 </template>
 
 <script setup lang="ts">
+import type { TopicPhrase } from "@/models/topic";
 import CommonHeader from "@/components/CommonHeader.vue";
 import LoadingRound from "@/components/LoadingRound.vue";
 import chatRequest from "@/api/chat";
@@ -41,16 +42,17 @@ import { onLoad } from "@dcloudio/uni-app";
 const topicId = ref('');
 const topicPhraseLoading = ref(false);
 const myPhraseLoading = ref(false);
-const topicPhrase = ref([]);
+const topicPhrase = ref<TopicPhrase[]>([]);
 const myPhrase = ref([])
 const mySentenceList = ref<Collect[]>([]);
 const topicSentenceList = ref<Collect[]>([]);
-import type { Collect } from "@/models/index";
+import type { Collect } from "@/models/models";
 
 onLoad((props) => {
     uni.setNavigationBarTitle({
 		title: 'Talkie'
 	});
+    if (!props?.topicId) return;
     topicId.value = props.topicId;
     initData(props.topicId);
 });
@@ -60,7 +62,7 @@ const initData = (topicId: string) => {
     getSen();
 };
 
-const getTopicPhrases = (params) => {
+const getTopicPhrases = (params: { topic_id: string }) => {
     if (topicPhraseLoading.value) return;
     topicPhraseLoading.value = true;
     topicRequest.getPhrase(params).then((data) => {
@@ -78,22 +80,8 @@ const getTopicPhrases = (params) => {
 
 };
 
-const getTopicPhrase = () => {
-    if (topicPhraseLoading.value) return;
-    topicPhraseLoading.value = true;
-    topicRequest.getPhrase({ topic_id: topicId.value }).then((data) => {
-        topicPhraseLoading.value = false;
-        topicPhrase.value = data.data.list;
-        topicPhrase.value.forEach(item=>{
-            topicSentenceList.value.push({
-                content: item.content,
-                translation: item.translation,
-                message_id: null,
-                type: "SENTENCE",
-            })        
-        });
-    });
-
+const handleBackPage = () => {
+    uni.navigateBack();
 };
 
 const getSen = () => {

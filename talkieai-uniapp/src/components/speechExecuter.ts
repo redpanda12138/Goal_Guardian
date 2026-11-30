@@ -327,7 +327,7 @@ class Speech {
     processing: false,
     remainingTime: 0,
     rec: null as any | null,
-    wxRecorderManager: null,
+    wxRecorderManager: null as ReturnType<typeof uni.getRecorderManager> | null,
   };
   private intervalId: any = null;
   private listener = {
@@ -349,10 +349,10 @@ class Speech {
     interval,
     processing,
   }: {
-    success: Function;
+    success: (result: { inputValue?: string; voiceFileName: string }) => void;
     cancel: Function;
     error: Function;
-    interval: Function;
+    interval: (remaining: number) => void;
     processing: Function;
   }) {
     let self = this;
@@ -527,7 +527,7 @@ class Speech {
     let self = this;
     console.log("execute stop1");
     console.log(self.recorder);
-    self.recorder.wxRecorderManager.stop();
+    self.recorder.wxRecorderManager?.stop();
     console.log("execute stop");
   }
 

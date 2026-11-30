@@ -54,9 +54,9 @@ const $bus: any = getCurrentInstance()?.appContext.config.globalProperties.$bus;
 const popupBackgoundColor = ref("");
 
 onMounted(() => {
-  if (process.env.VUE_APP_PLATFORM === "mp-weixin") {
-    popupBackgoundColor.value = "#fff";
-  }
+  // #ifdef MP-WEIXIN
+  popupBackgoundColor.value = "#fff";
+  // #endif
 });
 
 const handleClose = () => {
