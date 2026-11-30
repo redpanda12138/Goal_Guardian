@@ -173,8 +173,8 @@ const playRecording = () => {
         success: () => {
           console.log('Playback finished.');
         },
-        error: (err: any) => {
-          console.error('Playback error:', err);
+        error: () => {
+          console.error('Playback error');
           uni.showToast({
             title: '播放失败',
             icon: 'none'

@@ -48,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import type { TopicHistory } from "@/models/topic";
 import CommonHeader from "@/components/CommonHeader.vue";
 import LoadingRound from "@/components/LoadingRound.vue";
 import topicRequest from "@/api/topic";
@@ -57,12 +58,13 @@ import { onLoad } from "@dcloudio/uni-app";
 
 const topicId = ref('');
 const loading = ref(false);
-const historyArray = ref([]);
+const historyArray = ref<TopicHistory[]>([]);
 
 onLoad((props) => {
     uni.setNavigationBarTitle({
 		title: 'Talkie'
 	});
+    if (!props?.topicId) return;
     topicId.value = props.topicId;
     initData(props.topicId);
 });
@@ -81,9 +83,9 @@ const handleBackPage = () => {
     });
 };
 
-const goDetail = (history) => {
+const goDetail = (history: TopicHistory) => {
     // 如果 completed为1 跳转到完成页面，否则跳转到聊天详情
-    if (history.completed == 1) {
+    if (history.completed === '1') {
         uni.navigateTo({
             url: `/pages/topic/completion?topicId=${topicId.value}&sessionId=${history.session_id}`
         });
@@ -94,7 +96,7 @@ const goDetail = (history) => {
     }
 };
 
-const handleDelete = (history) => {
+const handleDelete = (history: TopicHistory) => {
     uni.showModal({
         title: "提示",
         content: "是否删除该历史记录",

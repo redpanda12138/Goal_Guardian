@@ -42,7 +42,7 @@ import TextPronunciation from "./TextPronunciation.vue";
 import chatRequest from "@/api/chat";
 import { useUserInfo } from "@/global/globalCount.hooks";
 import utils from "@/utils/utils";
-import type { Word } from "@/models/models";
+import type { Word, Pronunciation } from "@/models/models";
 
 const props = defineProps<{
   messageId: string;
@@ -53,7 +53,7 @@ const props = defineProps<{
 const { globalUserInfo } = useUserInfo();
 const emit = defineEmits();
 const pronunciationLoading = ref(false);
-const pronunciationResult = ref(null);
+const pronunciationResult = ref<Pronunciation | null>(null);
 const practiceFileName = ref(null);
 
 const initData = () => {

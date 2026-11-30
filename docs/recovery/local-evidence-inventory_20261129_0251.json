@@ -1,0 +1,720 @@
+{
+  "scope": "Local application recovery evidence; no dissertation files or file contents included",
+  "files": [
+    {
+      "path": "output/volc-rag-20260831_1540/sync_20260831_1540.zip",
+      "bytes": 755354,
+      "sha256": "b1d7066e1a7e3c0d7048b56802733b43e879bf922c2b9284565ed8088026f641"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/sync_manifest_20260831_1540.json",
+      "bytes": 85769,
+      "sha256": "a6413169e44c7e91961e6ede36684afc3153d42e2f60bb03caf6f6a0264f0cc2"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/sync_verification_20260831_1540.json",
+      "bytes": 142296,
+      "sha256": "973305fe6237a0a9a784604aad3a38b17f9dfe87a37365c32a749b58ebfcc00c"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/backend-rag_20260831_1545.log",
+      "bytes": 617,
+      "sha256": "71b535183a202466e08fba63984cb22f35ea85413a8ddc0e73c623d0172dbdac"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/backend-rag_20260831_1545.xml",
+      "bytes": 4167,
+      "sha256": "400999fe52d2af5c031ff43ed0ea1343e0f467b9f5622b6764ecf87a92eb07a5"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/oa-regression_20260831_1543.log",
+      "bytes": 20758,
+      "sha256": "e784d9859b34fae9d9a267d926fab0dbc8e43138bec04842c83eb407c6b591d9"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/oa-regression_20260831_1543.xml",
+      "bytes": 35555,
+      "sha256": "e3d06045997a8dd845dbd1eb89dd14c2e0d44cc64a3d305b87c9683883551486"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/oa_20260831_1545.log",
+      "bytes": 1528,
+      "sha256": "94bd488288a26f7c1f93a6546210458e420a272175b0f54cc4dbf37d70c4c032"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/oa_20260831_1545.xml",
+      "bytes": 16281,
+      "sha256": "09e14c0470966bcdf287607019a1f11e811a38c34523a3c4ec62341525f287fb"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/pytest-install_20260831_1542.log",
+      "bytes": 1923,
+      "sha256": "43e50de391c942dc723e339373dbea1b25c176f3c7534a54ce5aaae97851f584"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/pytest-install_20260831_1543.log",
+      "bytes": 1923,
+      "sha256": "f45027865f56077c012585f12fbb3382b2c97a7ac589cf9edfd4e4f7be54bcab"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/rag-regression_20260831_1543.log",
+      "bytes": 78798,
+      "sha256": "581620a0877703fe4cbf37419a9738d71d0c4145dd5f6f0e86f968799660cdcf"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/rag-regression_20260831_1543.xml",
+      "bytes": 81624,
+      "sha256": "7a78f66f21658c0f0c56b3c8e0c7fbd1dd21b459e93bbe18b9f7ef969cc9d0bc"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/regression_20260831_1542.log",
+      "bytes": 50481,
+      "sha256": "e88330916917f7546d06825ec6c1e32444e69fc207257eeac20f94e8bc7abaa3"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/regression_20260831_1542.xml",
+      "bytes": 67612,
+      "sha256": "deb6e512fa7e58604123041c86f9ca9eb6764b0d2b5245b5e3562bb157252993"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/n01_en_20260831_1542.json",
+      "bytes": 7719,
+      "sha256": "134f4d814e63df335a53739ef2775496b8d3de64742c5749b1dbdc5603423c34"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/n02_en_20260831_1542.json",
+      "bytes": 8061,
+      "sha256": "e380730b666c7aeed56688201cfa75c8dca766d76fe341893c205f37aad9555e"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/n03_zh_20260831_1542.json",
+      "bytes": 908,
+      "sha256": "700d8b77a25871ca4960d2941f7b1c536421463fb13a60d8c6fd1b70391654bd"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/n04_en_20260831_1542.json",
+      "bytes": 7325,
+      "sha256": "af14a913e12226a243e9b333652ac772c7bbb48b841d37ce9c9313b6a7e80203"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q01_en_20260831_1542.json",
+      "bytes": 7600,
+      "sha256": "c45f9e2b18bca8d3932861ec06c2b1bc62ea69b4eb7a5f65e71f837381e2bd6f"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q01_zh_20260831_1542.json",
+      "bytes": 981,
+      "sha256": "3daea71bb10b79bb04d0cbeddd0a390c611319535271fffa7696e1b4c7fc8684"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q02_en_20260831_1542.json",
+      "bytes": 7139,
+      "sha256": "bae1d144933231340c993951b9449a59ccb42d44f4ac91d2aacae3cd2a3f8f2f"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q03_en_20260831_1542.json",
+      "bytes": 7934,
+      "sha256": "85327308065f05c57a80e97a599aaa11f0d6b3a02dc44585c21a11b4bb00f316"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q03_zh_20260831_1542.json",
+      "bytes": 919,
+      "sha256": "4bc938bb6a0339699054b29fbb6e6917c9a09fbdb8195329ca6469c7cc66462f"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q04_en_20260831_1542.json",
+      "bytes": 7726,
+      "sha256": "aaf65e33f874376ad856c6e72086e491381e57c793944447a6f6a2e003383ae8"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q04_zh_20260831_1542.json",
+      "bytes": 909,
+      "sha256": "f83aa580682161fb635ab00bc556122e4f2bec2e114f89e7bcac653b34720c98"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q05_en_20260831_1542.json",
+      "bytes": 8430,
+      "sha256": "73aca6ab6ab770ed5b32d8ae54bc2097c6b07a94699cab99354d042ecad1aacb"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q06_en_20260831_1542.json",
+      "bytes": 8321,
+      "sha256": "dd1a88458b298624663dcd59ee88ee235aafdcb0467e0422ce1012fa0275802b"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q07_en_20260831_1542.json",
+      "bytes": 8058,
+      "sha256": "a42a19c09cc7c42362f9d666467b62afd21901c364026248a8dfa6fdda3152a4"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q08_en_20260831_1542.json",
+      "bytes": 9308,
+      "sha256": "5f54e11ebcb1cbad6684445721a2c33f4b5102335d48c4a39fcddfe96ccc16a5"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q08_zh_20260831_1542.json",
+      "bytes": 1284,
+      "sha256": "a4c6b3107c43e7cbee56b56106b26bdf7bec2b1dcefae6474167ba506c299120"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q09_en_20260831_1542.json",
+      "bytes": 8344,
+      "sha256": "1ed7097208cb6e8bd42b8d3e858c96c86d959a808544b8291bb793e629f37e6c"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q10_en_20260831_1542.json",
+      "bytes": 7835,
+      "sha256": "b855e6ba45e5c7c40528e10b51aa1ce3ec23b71c2c6ab48bf2e4e05fe8dc401b"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q10_zh_20260831_1542.json",
+      "bytes": 3363,
+      "sha256": "d1177f324c73b63bf86a1649f6cd1c01d0f38871b581e7988b285a654f3ebbce"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q11_en_20260831_1542.json",
+      "bytes": 8530,
+      "sha256": "0a5601ac1b9f1d1ce840ad1b7aab0357ad831062d0ecbb89f55245404d3878ff"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q12_en_20260831_1542.json",
+      "bytes": 7676,
+      "sha256": "e4a15dd7039c23c9d79ed98e57ad1241e2cbb12346b899e62372f4694b40ab42"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/q12_zh_20260831_1542.json",
+      "bytes": 3399,
+      "sha256": "582e482f254addf795d53266c06aee466eab6ffd2f80103bc831e18563ad8c01"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/retrieval_20260831_1542.json",
+      "bytes": 14695,
+      "sha256": "19326eb08cf045e72d2d7f92a47328ac89a9e6db8edbbf9ff1dc1d0f2ccfb356"
+    },
+    {
+      "path": "output/volc-rag-20260831_1540/test-results/run_20260831_1542/summary_20260831_1542.json",
+      "bytes": 1203,
+      "sha256": "84678ed02a0dc6a3f1b1889911468d92220325818d9d983a403f4312933e8098"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/sync_20260831_1602.zip",
+      "bytes": 772439,
+      "sha256": "faecb40ae9521823228cbd580cc9e78a0578ea9459086d8e6f3064d2900714cd"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/sync_manifest_20260831_1602.json",
+      "bytes": 87336,
+      "sha256": "1fd372983bc38e9050aa8d609386543c458aacd62538fd3868bc98144dfd69ee"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/sync_verification_20260831_1602.json",
+      "bytes": 144628,
+      "sha256": "3879b621dea10ec7fd998f43e7634c6b6b14be713f13b828bc82f7f7ff9d8af5"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/backend-install.log",
+      "bytes": 2173,
+      "sha256": "1bd9eb29c37d1aeb073e6a2b5ab3b06c7619cc589df6fbe680b248fcf1a05c29"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/backend-rag_20260831_1602.log",
+      "bytes": 617,
+      "sha256": "8315d78908f001b56792b3ad9c3ae7df9e5b0cf03c168c59bc9aaa829e278aed"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/backend-rag_20260831_1602.xml",
+      "bytes": 4167,
+      "sha256": "710e8467741d3f8aaeacdbb4ed21ff989d80864f4c15a4e64b8560d92d6bfba4"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/oa-install.log",
+      "bytes": 1922,
+      "sha256": "09ba3f7fe78934292106353acf3e016188f9cc9005d1cac570f423dff8b559ea"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/oa_20260831_1602.log",
+      "bytes": 1528,
+      "sha256": "aba04fc01e4c990736c7e341af39fff8bc3dee289df3aca760f8d54c9c60079b"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/oa_20260831_1602.xml",
+      "bytes": 18950,
+      "sha256": "4bce7b3410c8c50a0807d728d0372955dd2e2eea1a513aa221ad66e45ce6ef61"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/n01_en_20260831_1602.json",
+      "bytes": 7862,
+      "sha256": "5fb5bac968b9295e9430042bc5780e1ab1d3427dd3aef070dce1269e6e27ef95"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/n02_en_20260831_1602.json",
+      "bytes": 8003,
+      "sha256": "4867968ee1f01e9dd7cb6d4161157214fcc4922c68d18decea3818b07825f223"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/n04_en_20260831_1602.json",
+      "bytes": 7589,
+      "sha256": "89c0240db818cf3ad3a36684be1785efc8da494d6245b6db44afe9736ee6f7e7"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q01_en_20260831_1602.json",
+      "bytes": 8800,
+      "sha256": "eec56a1f456fb44223100653466988fb53fcf6c992d1348866d091e9ca4ec131"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q02_en_20260831_1602.json",
+      "bytes": 8683,
+      "sha256": "613a2acee6970c639ced2bfa560a98c3bf51554debe689017779c3170b88dda9"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q03_en_20260831_1602.json",
+      "bytes": 8939,
+      "sha256": "85257af02a526964a1e6e22ecf615f35d669f2dadf21258c607e5a79e9385b96"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q04_en_20260831_1602.json",
+      "bytes": 8803,
+      "sha256": "74fcf71510b1b7893d77c286c9df3d97cf308ac846eb5f5032cd3f2a7815ae20"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q05_en_20260831_1602.json",
+      "bytes": 8963,
+      "sha256": "55f34813d931e9ed37b1ed6f1c1ac02c11cc461b88ef4b67187c47c4328ebc75"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q06_en_20260831_1602.json",
+      "bytes": 8718,
+      "sha256": "5d0f21cebdf0fe4966a4936d654b9aa0cc7cf3a35181dd4cca6df9eb07eaa5ca"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q07_en_20260831_1602.json",
+      "bytes": 7994,
+      "sha256": "98988b9e76e2743f75ccd84c576b840c9b2309def43572e96666050e44919dfb"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q08_en_20260831_1602.json",
+      "bytes": 8647,
+      "sha256": "ba0ed6f51687bdac3b54b64e4ba91cc0342f471a0dd62c7a5dd54d2bba874639"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q09_en_20260831_1602.json",
+      "bytes": 9601,
+      "sha256": "611394d0ec24f291fad2a1b7d9bd554debb87d688612cf36e3cdf4d14a2b19ef"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q10_en_20260831_1602.json",
+      "bytes": 8604,
+      "sha256": "b3028b9547b4b2464f6071a069349826d394ab9fe06140e2e0775cd850b0e681"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q11_en_20260831_1602.json",
+      "bytes": 9586,
+      "sha256": "c074a57a7c81c41581e11486539d0874a73108bc02a45d9715415965ae463161"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/q12_en_20260831_1602.json",
+      "bytes": 8245,
+      "sha256": "3c351815dce59545f95623dbc288aead1e204d7ec2ee1030c61c0f3632a4b112"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/retrieval_20260831_1602.json",
+      "bytes": 10847,
+      "sha256": "37e6b0de49e58e3165dc0ec3fc7b14f411d8a5119ad81373ce9ab66cf8677a6f"
+    },
+    {
+      "path": "output/volc-rag-20260831_1602/test-results/run_20260831_1602/summary_20260831_1602.json",
+      "bytes": 1258,
+      "sha256": "4b6bdbf413b57982c85d96afe3c4587269c204bfa98317a5657b6cad471b6d2a"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/diagnose_model_20260831_1615.py",
+      "bytes": 1189,
+      "sha256": "7d04e56175f27260c1bf17fccdae4605ed4fc08d2cd1a30e16a583080082bb47"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/sync_20260831_1610.zip",
+      "bytes": 773812,
+      "sha256": "5dd91e33efc3366160d78bb52c6541cf0c308c1c43f69bcc66a74ca21a969782"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/sync_manifest_20260831_1610.json",
+      "bytes": 87336,
+      "sha256": "7bb59d6a3b7576c5134e172f260b2680133eb28b86cf0dfd15b65127d75978e8"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/sync_verification_20260831_1610.json",
+      "bytes": 144628,
+      "sha256": "ae24c3ec9e74fe0ff9aba910db88369badb676d29f9ad11b617698faa0062073"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/backend-install.log",
+      "bytes": 2171,
+      "sha256": "86d5b83bc5d571ffea984468ef31afbcd2957427bbf74851c3896085967acc59"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/backend-rag_20260831_1610.log",
+      "bytes": 617,
+      "sha256": "9571783cc81b892b58dbf1608b20b1c2177cad73f580cec2f09bfe26a98acbd6"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/backend-rag_20260831_1610.xml",
+      "bytes": 4167,
+      "sha256": "9d8699f8472e97a5b071c8c9da0f770c8af7a9fb71f57e06d7547dbf80476731"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/oa-install.log",
+      "bytes": 1922,
+      "sha256": "7537abe335a6e680f481c1edc2483086e89353d90ba68babf6b2bafa99f339fe"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/oa_20260831_1610.log",
+      "bytes": 1528,
+      "sha256": "515620243ff46ed17e6ba12a98f2eb05fd88a2273c25b89b8c6e50807c6bb19f"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/oa_20260831_1610.xml",
+      "bytes": 19579,
+      "sha256": "084ee28dd81fd17f5ece417e40b260486249919cb0cc75f970288188c2732ff4"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/n01_en_20260831_1610.json",
+      "bytes": 7861,
+      "sha256": "71c39e5149e3e8f80b9408d7d114efd6d5413a934ee19e1ccbce5aed8e01691e"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/n02_en_20260831_1610.json",
+      "bytes": 8002,
+      "sha256": "e60f44cb1359e502b0757b62657cc8c46ea3f5471aa07b4fab763803e01c9b3a"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/n04_en_20260831_1610.json",
+      "bytes": 7589,
+      "sha256": "1946d58d843ef470035dc3cdc4a6004d4145af2cc4c93a9691d8222eac2b10ae"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q01_en_20260831_1610.json",
+      "bytes": 8339,
+      "sha256": "5cc5c5fd18ade0760102080b17f66945728977df1294fed5f344698d458e8652"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q02_en_20260831_1610.json",
+      "bytes": 7960,
+      "sha256": "ede0596b9019b47ee1e3d5b4195dc21baa5cd439b8eed40b90c90282d1596f05"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q03_en_20260831_1610.json",
+      "bytes": 8695,
+      "sha256": "35201619934e2b125eeb41e6dce953610c910e80eb2b58206c37ec0007a1a26a"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q04_en_20260831_1610.json",
+      "bytes": 7918,
+      "sha256": "a3089be5dfa96663f5d6dffdee002469a92c7be44b96500eec583032a3f1a983"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q05_en_20260831_1610.json",
+      "bytes": 8379,
+      "sha256": "d2a7a0e16d6fa6ef5138b110e10a1607838f243bd4bbd4947b5c58fcaa8759b1"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q06_en_20260831_1610.json",
+      "bytes": 8308,
+      "sha256": "aecb3d8b8ee407b171189ac7866c59f6a14a3303409abaaff9ebd43cf9a228dd"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q07_en_20260831_1610.json",
+      "bytes": 8098,
+      "sha256": "9075204a69abed3fe516cbc3de255213eff2b73d6a89b4c0d48157deab235408"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q08_en_20260831_1610.json",
+      "bytes": 9399,
+      "sha256": "590f74a3ddbd54c5f3642cef647ca460cfcb394a77dc3843c3d331f08add0fce"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q09_en_20260831_1610.json",
+      "bytes": 8692,
+      "sha256": "8835f6fbae0a4a0ff496887858d1401641338973e4d77d9cb3937971bbdffd0e"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q10_en_20260831_1610.json",
+      "bytes": 7969,
+      "sha256": "675984d85192bd83ea41ff4c23a18745600f6e8feb388a75ee8f155bfdd9b5c6"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q11_en_20260831_1610.json",
+      "bytes": 9089,
+      "sha256": "dbcf7aed57d1e92134373599d83ce08dbc680dddca1ff7ab9fd996040d7b8f5c"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/q12_en_20260831_1610.json",
+      "bytes": 7881,
+      "sha256": "3a0e89260eb62a4655e1cdc524288f7b4fd88bbe6386ff5aed110233525801f1"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/retrieval_20260831_1610.json",
+      "bytes": 10844,
+      "sha256": "e2297fe256cd9616dcf6febca8e80618046f235448fd3808153166b1e62dad90"
+    },
+    {
+      "path": "output/volc-rag-20260831_1610/test-results/run_20260831_1610/summary_20260831_1610.json",
+      "bytes": 1257,
+      "sha256": "dc206b1ec050d2b58607ce03c764d0eb72781ae3520d23bc0f5fa90243882600"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/sync_20260831_1616.zip",
+      "bytes": 774619,
+      "sha256": "1e3916fa30a161b57c19f1d641e0205d41295fa54b543bd00c6e0a3f93512b7c"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/sync_manifest_20260831_1616.json",
+      "bytes": 87336,
+      "sha256": "ec7419c213ef566d90960679948a912cd7893ef19810691cfc024e4a161a69e0"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/sync_verification_20260831_1616.json",
+      "bytes": 144628,
+      "sha256": "ce96cb9cca63a3e9d43d13beb2124aebff8cd0d634c42870ed89819298f6a564"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/backend-install.log",
+      "bytes": 2171,
+      "sha256": "d3b0733c06e38046509e4616fef808ff83cc4ed7f8d39e9fd5978ae83dfcb128"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/backend-rag_20260831_1616.log",
+      "bytes": 617,
+      "sha256": "0c20051b457b9eea262986eb5e6abc1af096a84e84efdc4bb1023d4068498d95"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/backend-rag_20260831_1616.xml",
+      "bytes": 4167,
+      "sha256": "19b900972eab8b0ea45af17c7cb8a06d9b8a8add672d700ba228d7b6d1e0f54a"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/oa-install.log",
+      "bytes": 1922,
+      "sha256": "6f4623dacc05ee0eb757fba67b32e22b56eb1f3f24707e6fb1791e0868ba4cd9"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/oa_20260831_1616.log",
+      "bytes": 1528,
+      "sha256": "8af37d7f588a65b1453c5514898ea62da0534d33c6f889e39ec5f284566a8d95"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/oa_20260831_1616.xml",
+      "bytes": 20623,
+      "sha256": "6d11016599fb26c9c0eedb394b31fd9738a00074c6275383291aabaee5c2a74f"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/n01_en_20260831_1616.json",
+      "bytes": 7861,
+      "sha256": "b83d7feaf911349cd96cedb31549213862cc0c13946253a45a7b25fb0b502835"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/n02_en_20260831_1616.json",
+      "bytes": 8002,
+      "sha256": "706a43cb5f9220e26584d5864cf6faf6aab727a03734e31edfe5d39450a5b9b5"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/n04_en_20260831_1616.json",
+      "bytes": 7589,
+      "sha256": "61e6f1fac8e1c75e3fe86c4caf9ea53085387f7de3c4d0008dcc1424709242a2"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q01_en_20260831_1616.json",
+      "bytes": 8257,
+      "sha256": "1205a20078454aa85d87e3c4b94c4ce372d299863b6c73f11f20050133235963"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q02_en_20260831_1616.json",
+      "bytes": 7992,
+      "sha256": "365371944479c13bcea13e7b557cb0949a578792ad109b5065c51c419cd50583"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q03_en_20260831_1616.json",
+      "bytes": 8498,
+      "sha256": "8e8a33a41dc5e49cad40f4aa4a9d1581a7d4ee1a0e7cbb3a6f0d2c8a0b5d7746"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q04_en_20260831_1616.json",
+      "bytes": 8418,
+      "sha256": "51d2f0cbcaa6367975e45def7493a07679acb383a83f1759b36264f714fd436d"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q05_en_20260831_1616.json",
+      "bytes": 8765,
+      "sha256": "5c096c13bea25af6c426447aefa921a2872ed540495e421a746e7f3d4f8c5bba"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q06_en_20260831_1616.json",
+      "bytes": 8750,
+      "sha256": "d8f49060ea08c16cbd6c5006d7340c23eed25a3750643b29ebbcf31b9aef8506"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q07_en_20260831_1616.json",
+      "bytes": 8257,
+      "sha256": "5ab65f15fa320f4c7afe47512ea0db3308507a9c2d94c1df24597eaed4ab70c1"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q08_en_20260831_1616.json",
+      "bytes": 9290,
+      "sha256": "b6fe006bc419db7b9a7a01b9e63fcacca39005e413ee738a6075efa22626e26c"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q09_en_20260831_1616.json",
+      "bytes": 9654,
+      "sha256": "ee44acdb4fdbc1ab8fa9432c59f7241d216cf71eca5304aaecb7eee7e42057c5"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q10_en_20260831_1616.json",
+      "bytes": 8293,
+      "sha256": "fb767b562c80dabb263faf2ac6eacabe305a53ba245b942bcd9d459c098c9055"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q11_en_20260831_1616.json",
+      "bytes": 9050,
+      "sha256": "a7d3c260537c1beb2f1cf21c0c9bcd845e68cdfbd09d4c6502825f5716cdf2b0"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/q12_en_20260831_1616.json",
+      "bytes": 8278,
+      "sha256": "2ea0b6212feafbb452a7650fd1381d59b2133454159afab21be417a1e019a032"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/retrieval_20260831_1616.json",
+      "bytes": 10846,
+      "sha256": "d3249c3dd08d7da73e202528f58d36650d79b47f03287cbbd065f39c5e787928"
+    },
+    {
+      "path": "output/volc-rag-20260831_1616/test-results/run_20260831_1616/summary_20260831_1616.json",
+      "bytes": 1258,
+      "sha256": "cdcc658a6ee09616ff5dad1039d55e2b1137c78ad67a33f3cea8a3c08259c5cd"
+    },
+    {
+      "path": "output/volc-rag-20260831_1622/sync_20260831_1622.zip",
+      "bytes": 774923,
+      "sha256": "55551923685a12d4443fd0da503c1122016df9f38e54c2ad58f4f4d8d64a997c"
+    },
+    {
+      "path": "output/volc-rag-20260831_1622/sync_manifest_20260831_1622.json",
+      "bytes": 87336,
+      "sha256": "dcbf4755f22a9c3b5dec34229da68b41a711d281e33d5cd077421bd05419695d"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/backend-install.log",
+      "bytes": 2171,
+      "sha256": "e66b4894993bab20c1112f6fe7b6c4282376e18f8a2557fea5c3aa0a55206ebb"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/backend-rag_20260831_1622.log",
+      "bytes": 617,
+      "sha256": "5ea1996c4235984cc06ccd2a037e75f31361e5d5c6b8d3d7fa7559f1afd07021"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/backend-rag_20260831_1622.xml",
+      "bytes": 4167,
+      "sha256": "f0dfb534bcacaf59d7d1bbd726108dde04b4b2ca443723a91ffc81d4d44c8d0e"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/oa-install.log",
+      "bytes": 1922,
+      "sha256": "8baee0d6c1a16bb68b02c479c824ac48bedf23b5ffb03fed1c6999d5788bbb8c"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/oa_20260831_1622.log",
+      "bytes": 1608,
+      "sha256": "4e3b0ba1d4fb0279cc38fbdf1309794cc991bd1dd74cf8eb1eb766d60cf7dd20"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/oa_20260831_1622.xml",
+      "bytes": 20921,
+      "sha256": "4ed3687bfbcb5808f1d09ec074fb8c3d5a99959f6f6699cd3ac86c85a8c40df6"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/n01_en_20260831_1622.json",
+      "bytes": 7862,
+      "sha256": "48f71b88d0f5f08e93439f502e331d1450544767b65b6bd2ae3168124a131fb5"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/n02_en_20260831_1622.json",
+      "bytes": 8002,
+      "sha256": "0736dd7a953aabe131ef3ee0dab253de1ba17c406ed26b9ff3866dd7665ba6bb"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/n04_en_20260831_1622.json",
+      "bytes": 7589,
+      "sha256": "0ea14959fd20642727f27ec26b8fae09589aa24d46141dc0445316672671b1d5"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q01_en_20260831_1622.json",
+      "bytes": 8291,
+      "sha256": "f14eb80415ee81c4fa9fd9c7a784f6f0f13777d078bd60647cf599c1ca4917be"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q02_en_20260831_1622.json",
+      "bytes": 8031,
+      "sha256": "9f4424882b209a9da519042dff4b1c61ebb26e7c40dcee7b8237822b13d3345e"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q03_en_20260831_1622.json",
+      "bytes": 8497,
+      "sha256": "8594d66f4cf61cb46628eff949721d0ccaccc765326dd5d82d88f0b3e7823c6e"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q04_en_20260831_1622.json",
+      "bytes": 8326,
+      "sha256": "17fcfd8d3cd848728cd599879760b9caaf307cc96854db6577d5660eb9857a57"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q05_en_20260831_1622.json",
+      "bytes": 8658,
+      "sha256": "982fef4e2b1539bae3f74a720e052aae21ab10dfb7b80b1afc806aa1761b4856"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q06_en_20260831_1622.json",
+      "bytes": 8752,
+      "sha256": "00d1b0087b60c90327d50190fa67269e7d58a181921830103bad877bd1dbb6bd"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q07_en_20260831_1622.json",
+      "bytes": 8298,
+      "sha256": "47a347e4b595c06ee1699764ce512adcc05768d833a1afcb2af8d0c45afc6c8f"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q08_en_20260831_1622.json",
+      "bytes": 9272,
+      "sha256": "147fd5e477811cdb89f9aca8c453aff2e35330b0becef2bee0092f06590b1e67"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q09_en_20260831_1622.json",
+      "bytes": 8606,
+      "sha256": "a47794e35e037bd89cf0ee07cfe1e9175b1bdef908f14da7959d549d245c1512"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q10_en_20260831_1622.json",
+      "bytes": 8292,
+      "sha256": "81eeda032769e927c208fdcdc3e91402156a5a1b0f546b768ac48d463e64705e"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q11_en_20260831_1622.json",
+      "bytes": 8924,
+      "sha256": "e5e59b138d5838631fc85c4cdf7f24a487c041d5df5e75e558f58257c51edf57"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/q12_en_20260831_1622.json",
+      "bytes": 8249,
+      "sha256": "f3e68877b0f1aba5047903bc83ced7a22cb7cc30eddf719995e3137a330d821c"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/retrieval_20260831_1622.json",
+      "bytes": 10844,
+      "sha256": "7e2c8fa879ba2c438d6ec2ec1a01b2508361550e012b94b3c2c5dbdd9799b03e"
+    },
+    {
+      "path": "output/volc-rag-evidence_20260904_1534/test-results/run_20260831_1622/summary_20260831_1622.json",
+      "bytes": 1258,
+      "sha256": "cdcc658a6ee09616ff5dad1039d55e2b1137c78ad67a33f3cea8a3c08259c5cd"
+    }
+  ]
+}
