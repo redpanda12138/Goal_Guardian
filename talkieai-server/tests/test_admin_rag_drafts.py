@@ -114,5 +114,5 @@ def test_rag_document_migration_is_idempotent(monkeypatch):
     migrate_rag_documents.migrate()
     migrate_rag_documents.migrate()
     names = set(inspect(engine).get_table_names())
-    assert {"rag_document", "rag_document_version", "rag_chunk"}.issubset(names)
+    assert {"rag_document", "rag_document_version", "rag_chunk", "rag_ingestion_job"}.issubset(names)
     engine.dispose()

@@ -49,3 +49,17 @@ class RagChunkEntity(Base):
     content = Column(Text, nullable=False)
     content_sha256 = Column(String(64), nullable=False)
     excluded = Column(Boolean, nullable=False, default=False)
+
+
+class RagIngestionJobEntity(Base):
+    __tablename__ = "rag_ingestion_job"
+
+    id = Column(String(80), primary_key=True)
+    version_id = Column(String(80), ForeignKey("rag_document_version.id"), nullable=False, index=True)
+    requested_by = Column(String(80), nullable=False)
+    status = Column(String(20), nullable=False, default="QUEUED")
+    attempts = Column(Integer, nullable=False, default=0)
+    error_code = Column(String(80), nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.now, nullable=False)
+    started_at = Column(DateTime, nullable=True)
+    finished_at = Column(DateTime, nullable=True)

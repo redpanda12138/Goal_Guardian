@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.admin_auth import require_admin
 from app.db import get_db
 from app.db.account_entities import AccountEntity
-from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity
+from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity
 from app.db.sys_entities import AdminAuditEntity
 from app.services.mas.markdown_chunks import split_markdown
 
@@ -72,6 +72,15 @@ def _chunk(row: RagChunkEntity) -> dict:
         "id": row.id, "version_id": row.version_id, "position": row.position,
         "heading_path": row.heading_path, "content": row.content,
         "content_sha256": row.content_sha256, "excluded": row.excluded,
+    }
+
+
+def _job(row: RagIngestionJobEntity) -> dict:
+    return {
+        "id": row.id, "version_id": row.version_id, "status": row.status,
+        "attempts": row.attempts, "error_code": row.error_code,
+        "created_at": row.created_at, "started_at": row.started_at,
+        "finished_at": row.finished_at,
     }
 
 
@@ -230,3 +239,45 @@ def approve_version(
     ))
     db.commit()
     return _version(version)
+
+
+@router.post("/versions/{version_id}/index", status_code=202)
+def enqueue_index(
+    version_id: str, db: Session = Depends(get_db),
+    admin: AccountEntity = Depends(require_admin),
+):
+    if db.bind is None or db.bind.dialect.name != "postgresql":
+        raise HTTPException(status_code=503, detail="Vector indexing requires PostgreSQL")
+    version = db.query(RagDocumentVersionEntity).filter_by(id=version_id).with_for_update().first()
+    if version is None:
+        raise HTTPException(status_code=404, detail="Version not found")
+    if version.status not in ("APPROVED", "INDEXING_FAILED"):
+        raise HTTPException(status_code=409, detail="Version is not ready for indexing")
+    pending = db.query(RagIngestionJobEntity.id).filter(
+        RagIngestionJobEntity.version_id == version_id,
+        RagIngestionJobEntity.status.in_(("QUEUED", "RUNNING")),
+    ).first()
+    if pending:
+        raise HTTPException(status_code=409, detail="Indexing is already queued")
+    job = RagIngestionJobEntity(
+        id=f"job_{uuid.uuid4().hex}", version_id=version_id,
+        requested_by=admin.id, status="QUEUED",
+    )
+    db.add(job)
+    db.add(AdminAuditEntity(
+        actor_id=admin.id, action="rag.version.index", resource_type="rag_version",
+        resource_id=version_id, outcome="SUCCESS", change_summary=job.id,
+    ))
+    db.commit()
+    return _job(job)
+
+
+@router.get("/jobs/{job_id}")
+def get_index_job(
+    job_id: str, db: Session = Depends(get_db),
+    _admin: AccountEntity = Depends(require_admin),
+):
+    job = db.get(RagIngestionJobEntity, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Indexing job not found")
+    return _job(job)
