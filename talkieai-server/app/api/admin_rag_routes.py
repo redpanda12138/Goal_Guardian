@@ -17,7 +17,7 @@ from app.db.account_entities import AccountEntity
 from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity, RagRuntimeConfigEntity
 from app.db.sys_entities import AdminAuditEntity
 from app.services.mas.markdown_chunks import split_markdown
-from app.services.mas.published_knowledge_retrieval import retrieve_published
+from app.services.mas.published_knowledge_retrieval import DEFAULT_SETTINGS, retrieve_published
 
 
 router = APIRouter(prefix="/admin/rag", tags=["admin-rag"])
@@ -56,13 +56,6 @@ class RuntimeSettings(BaseModel):
     vector_weight: float
     minimum_similarity: float
     rrf_constant: int
-
-
-DEFAULT_SETTINGS = {
-    "lexical_candidates": 20, "vector_candidates": 20,
-    "lexical_weight": 0.5, "vector_weight": 0.5,
-    "minimum_similarity": 0.3, "rrf_constant": 60,
-}
 
 
 def _settings(row: Optional[RagRuntimeConfigEntity]) -> dict:

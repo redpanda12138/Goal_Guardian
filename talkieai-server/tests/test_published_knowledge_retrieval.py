@@ -13,7 +13,7 @@ os.environ.setdefault("TOKEN_SECRET", "test-secret")
 os.environ.setdefault("TOKEN_EXPIRE_TIME", "3600")
 
 from app.db import Base  # noqa: E402
-from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity  # noqa: E402
+from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagRuntimeConfigEntity  # noqa: E402
 from app.services.mas.published_knowledge_retrieval import retrieve_published  # noqa: E402
 
 
@@ -23,8 +23,8 @@ class Provider:
 
 
 class VectorStore:
-    def nearest(self, query, vector, *, limit):
-        assert query == "walking" and limit == 20
+    def nearest(self, query, vector, *, limit, min_similarity):
+        assert query == "walking" and limit == 20 and min_similarity == 0.3
         return [{"source_id": "chunk_current", "retrieval_id": "retrieval-vector-12345678",
                  "content": "SPOOFED CONTENT", "score": 0.9,
                  "metadata": {"context_role": "untrusted_data", "title": "Spoofed"}},
@@ -69,4 +69,21 @@ def test_hybrid_retrieval_uses_only_current_published_chunks():
                                        store_factory=lambda _db: VectorStore())
         assert [item["source_id"] for item in degraded] == ["chunk_current"]
         assert degraded[0]["metadata"]["retrieval_mode"] == "LEXICAL_DEGRADED"
+        db.add(RagRuntimeConfigEntity(
+            id=1, lexical_candidates=1, vector_candidates=2,
+            lexical_weight=1.0, vector_weight=0.0,
+            minimum_similarity=0.8, rrf_constant=10,
+        ))
+        db.commit()
+        seen = []
+
+        class ConfiguredStore:
+            def nearest(self, query, vector, *, limit, min_similarity):
+                seen.append((limit, min_similarity))
+                return []
+
+        configured = retrieve_published(db, "walking", provider_factory=Provider,
+                                       store_factory=lambda _db: ConfiguredStore())
+        assert seen == [(2, 0.8)]
+        assert [item["source_id"] for item in configured] == ["chunk_current"]
     engine.dispose()

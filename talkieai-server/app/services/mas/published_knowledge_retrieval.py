@@ -5,11 +5,18 @@ from typing import Callable, List
 
 from sqlalchemy.orm import Session
 
-from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity
+from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagRuntimeConfigEntity
 from app.services.mas.embedding_provider import ZhipuEmbeddingProvider
 from app.services.mas.pgvector_store import PgVectorStore
 from mas.common.hybrid_retriever import fuse_results
 from mas.common.lexical_retriever import LexicalRetriever
+
+
+DEFAULT_SETTINGS = {
+    "lexical_candidates": 20, "vector_candidates": 20,
+    "lexical_weight": 0.5, "vector_weight": 0.5,
+    "minimum_similarity": 0.3, "rrf_constant": 60,
+}
 
 
 def retrieve_published(
@@ -22,6 +29,9 @@ def retrieve_published(
     if type(top_k) is not int or not 1 <= top_k <= 5:
         raise ValueError("top_k must be between 1 and 5")
 
+    settings_row = db.get(RagRuntimeConfigEntity, 1)
+    settings = {key: getattr(settings_row, key) if settings_row is not None else value
+                for key, value in DEFAULT_SETTINGS.items()}
     rows = (db.query(RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity)
             .join(RagDocumentVersionEntity, RagChunkEntity.version_id == RagDocumentVersionEntity.id)
             .join(RagDocumentEntity, RagDocumentVersionEntity.document_id == RagDocumentEntity.id)
@@ -41,11 +51,13 @@ def retrieve_published(
         },
     } for chunk, document, version in rows]
     allowed = {item["source_id"]: item for item in documents}
-    lexical = LexicalRetriever(documents).search(query, top_k=5)
+    lexical = LexicalRetriever(documents).search(query, top_k=settings["lexical_candidates"])
     if not documents:
         return []
     try:
-        raw_vector = store_factory(db).nearest(query, provider_factory().embed_batch([query])[0], limit=20)
+        raw_vector = store_factory(db).nearest(
+            query, provider_factory().embed_batch([query])[0],
+            limit=settings["vector_candidates"], min_similarity=settings["minimum_similarity"])
         vector = []
         for item in raw_vector:
             source = allowed.get(item.get("source_id"))
@@ -63,4 +75,7 @@ def retrieve_published(
     except Exception:
         # The reviewed lexical corpus stays usable during embedding or vector outages.
         vector = []
-    return fuse_results(lexical, vector, top_k=top_k)
+    return fuse_results(lexical, vector, top_k=top_k,
+                        lexical_weight=settings["lexical_weight"],
+                        vector_weight=settings["vector_weight"],
+                        rrf_constant=settings["rrf_constant"])
