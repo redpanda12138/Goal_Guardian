@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { api, type Page } from './api'
+
+type Document = { id: string; title: string; language: string; publisher: string; source_url: string | null; created_at: string }
+type Version = { id: string; document_id: string; version_number: number; status: string; created_by: string; reviewed_by: string | null; review_note: string | null; markdown_content: string }
+type Chunk = { id: string; position: number; heading_path: string; content: string; excluded: boolean }
+const props = defineProps<{ language: 'zh' | 'en'; adminId: string }>()
+const words = {
+  zh: { add: '导入 Markdown', title: '标题', publisher: '来源或发布机构', language: '语言', source: '来源 URL（选填）', markdown: 'Markdown 原文', upload: '导入', cancel: '取消', document: '资料', version: '版本', draft: '草稿', approved: '已审核', author: '录入人', reviewer: '审核人', chunks: '内容分块', exclude: '排除', include: '纳入', edit: '编辑', save: '保存', approve: '审核通过', note: '审核说明（选填）', newVersion: '新建版本', empty: '暂无资料', back: '返回列表', noContent: '请填写 Markdown 内容或选择 .md 文件。', file: '选择 .md 文件', pending: '待审核', approveHint: '审核须由另一名管理员完成。', unpublished: '草稿和已审核资料尚未发布到正式检索。', loading: '加载中…' },
+  en: { add: 'Import Markdown', title: 'Title', publisher: 'Source or publisher', language: 'Language', source: 'Source URL (optional)', markdown: 'Markdown source', upload: 'Import', cancel: 'Cancel', document: 'Document', version: 'Version', draft: 'Draft', approved: 'Approved', author: 'Author', reviewer: 'Reviewer', chunks: 'Content chunks', exclude: 'Exclude', include: 'Include', edit: 'Edit', save: 'Save', approve: 'Approve', note: 'Review note (optional)', newVersion: 'New version', empty: 'No documents', back: 'Back to list', noContent: 'Enter Markdown content or choose an .md file.', file: 'Choose .md file', pending: 'Awaiting review', approveHint: 'A different administrator must approve this version.', unpublished: 'Draft and approved content is not yet available to live retrieval.', loading: 'Loading…' },
+} as const
+const t = computed(() => words[props.language])
+const documents = ref<Page<Document>>({ total: 0, items: [] })
+const selected = ref<Document | null>(null)
+const versions = ref<Version[]>([])
+const activeVersion = ref<Version | null>(null)
+const chunks = ref<Chunk[]>([])
+const showForm = ref(false)
+const versionMode = ref(false)
+const title = ref('')
+const publisher = ref('')
+const docLanguage = ref('en')
+const sourceUrl = ref('')
+const markdown = ref('')
+const reviewNote = ref('')
+const editing = ref<Chunk | null>(null)
+const editedContent = ref('')
+const error = ref('')
+const busy = ref(false)
+const loading = ref(false)
+
+function message(e: unknown) { error.value = e instanceof Error ? e.message : String(e) }
+async function loadDocuments() {
+  loading.value = true; error.value = ''
+  try { documents.value = await api('/rag/documents?page=1&page_size=100') }
+  catch (e) { message(e) } finally { loading.value = false }
+}
+async function openDocument(item: Document) {
+  loading.value = true; error.value = ''; selected.value = item
+  try {
+    const result = await api<{ document: Document; versions: Version[] }>(`/rag/documents/${item.id}`)
+    selected.value = result.document; versions.value = result.versions
+    if (versions.value.length) await openVersion(versions.value[0])
+  } catch (e) { message(e) } finally { loading.value = false }
+}
+async function openVersion(version: Version) {
+  loading.value = true; error.value = ''
+  try {
+    const result = await api<{ version: Version; items: Chunk[] }>(`/rag/versions/${version.id}/chunks`)
+    activeVersion.value = result.version; chunks.value = result.items
+  } catch (e) { message(e) } finally { loading.value = false }
+}
+function openCreate(isVersion: boolean) { versionMode.value = isVersion; markdown.value = ''; error.value = ''; showForm.value = true }
+async function readFile(event: Event) {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  if (!file.name.toLowerCase().endsWith('.md') || file.size > 100000) { error.value = 'Only .md files up to 100 KB / 只支持不超过 100 KB 的 .md 文件'; return }
+  markdown.value = await file.text()
+}
+async function submit() {
+  if (!markdown.value.trim()) { error.value = t.value.noContent; return }
+  busy.value = true; error.value = ''
+  try {
+    if (versionMode && selected.value) {
+      await api(`/rag/documents/${selected.value.id}/versions`, { method: 'POST', body: JSON.stringify({ markdown_content: markdown.value }) })
+      showForm.value = false; await openDocument(selected.value)
+    } else {
+      const result = await api<{ document: Document }>('/rag/documents', { method: 'POST', body: JSON.stringify({ title: title.value, publisher: publisher.value, language: docLanguage.value, source_url: sourceUrl.value || null, markdown_content: markdown.value }) })
+      showForm.value = false; await loadDocuments(); await openDocument(result.document)
+    }
+  } catch (e) { message(e) } finally { busy.value = false }
+}
+async function updateChunk(chunk: Chunk, content: string, excluded: boolean) {
+  busy.value = true; error.value = ''
+  try {
+    await api(`/rag/chunks/${chunk.id}`, { method: 'PATCH', body: JSON.stringify({ content, excluded }) })
+    editing.value = null
+    if (activeVersion.value) await openVersion(activeVersion.value)
+  } catch (e) { message(e) } finally { busy.value = false }
+}
+async function approve() {
+  if (!activeVersion.value) return
+  busy.value = true; error.value = ''
+  try {
+    await api(`/rag/versions/${activeVersion.value.id}/approve`, { method: 'POST', body: JSON.stringify({ note: reviewNote.value || null }) })
+    if (selected.value) await openDocument(selected.value)
+  } catch (e) { message(e) } finally { busy.value = false }
+}
+onMounted(loadDocuments)
+</script>
+
+<template>
+  <div class="knowledge">
+    <p class="knowledge-hint">{{ t.unpublished }}</p>
+    <p v-if="error" class="error banner" role="alert">{{ error }}</p>
+    <p v-if="loading">{{ t.loading }}</p>
+    <template v-if="!selected"><div class="toolbar"><button class="primary" @click="openCreate(false)">+ {{ t.add }}</button></div><div class="table-wrap"><table><thead><tr><th>{{ t.title }}</th><th>{{ t.language }}</th><th>{{ t.publisher }}</th><th>{{ t.source }}</th></tr></thead><tbody><tr v-for="item in documents.items" :key="item.id" class="clickable" @click="openDocument(item)"><td><button class="link-button">{{ item.title }}</button></td><td>{{ item.language }}</td><td>{{ item.publisher }}</td><td>{{ item.source_url || '—' }}</td></tr><tr v-if="!documents.items.length"><td colspan="4" class="empty">{{ t.empty }}</td></tr></tbody></table></div></template>
+    <template v-else><div class="knowledge-head"><button class="secondary" @click="selected = null; activeVersion = null">← {{ t.back }}</button><button class="primary" @click="openCreate(true)">+ {{ t.newVersion }}</button></div><h2>{{ selected.title }}</h2><p>{{ selected.publisher }} · {{ selected.language }} <a v-if="selected.source_url" :href="selected.source_url" target="_blank" rel="noopener noreferrer">{{ t.source }}</a></p><div class="version-tabs"><button v-for="item in versions" :key="item.id" :class="{ active: activeVersion?.id === item.id }" @click="openVersion(item)">v{{ item.version_number }} · {{ item.status === 'APPROVED' ? t.approved : t.draft }}</button></div><template v-if="activeVersion"><div class="review-strip"><span>{{ t.author }}: {{ activeVersion.created_by }} · {{ t.reviewer }}: {{ activeVersion.reviewed_by || '—' }}</span><span v-if="activeVersion.status === 'DRAFT' && activeVersion.created_by === adminId">{{ t.approveHint }}</span></div><div class="knowledge-section"><h3>{{ t.chunks }} ({{ chunks.length }})</h3><article v-for="chunk in chunks" :key="chunk.id" class="chunk-card" :class="{ excluded: chunk.excluded }"><div class="chunk-meta"><strong>#{{ chunk.position + 1 }} · {{ chunk.heading_path || '—' }}</strong><span>{{ chunk.excluded ? t.exclude : t.include }}</span></div><template v-if="editing?.id === chunk.id"><textarea v-model="editedContent" maxlength="1000" rows="6"></textarea><div class="chunk-actions"><button class="secondary" @click="editing = null">{{ t.cancel }}</button><button class="primary" :disabled="busy" @click="updateChunk(chunk, editedContent, chunk.excluded)">{{ t.save }}</button></div></template><template v-else><p>{{ chunk.content }}</p><div v-if="activeVersion.status === 'DRAFT'" class="chunk-actions"><button class="link-button" @click="editing = chunk; editedContent = chunk.content">{{ t.edit }}</button><button class="link-button" :disabled="busy" @click="updateChunk(chunk, chunk.content, !chunk.excluded)">{{ chunk.excluded ? t.include : t.exclude }}</button></div></template></article></div><div v-if="activeVersion.status === 'DRAFT' && activeVersion.created_by !== adminId" class="approval-box"><label>{{ t.note }}<textarea v-model="reviewNote" maxlength="2000" rows="3"></textarea></label><button class="primary" :disabled="busy || chunks.every(chunk => chunk.excluded)" @click="approve">{{ t.approve }}</button></div></template></template>
+    <div v-if="showForm" class="modal-backdrop" @click.self="showForm = false"><section class="modal" role="dialog" aria-modal="true" :aria-label="versionMode ? t.newVersion : t.add"><h2>{{ versionMode ? t.newVersion : t.add }}</h2><form @submit.prevent="submit"><template v-if="!versionMode"><label>{{ t.title }}<input v-model.trim="title" required maxlength="250" /></label><label>{{ t.publisher }}<input v-model.trim="publisher" required maxlength="250" /></label><label>{{ t.language }}<select v-model="docLanguage"><option value="en">English</option><option value="zh">中文</option></select></label><label>{{ t.source }}<input v-model.trim="sourceUrl" type="url" maxlength="1000" /></label></template><label>{{ t.file }}<input type="file" accept=".md,text/markdown,text/plain" @change="readFile" /></label><label>{{ t.markdown }}<textarea v-model="markdown" required maxlength="100000" rows="10"></textarea></label><div class="modal-actions"><button type="button" class="secondary" @click="showForm = false">{{ t.cancel }}</button><button class="primary" :disabled="busy">{{ t.upload }}</button></div></form></section></div>
+  </div>
+</template>
+
+<style scoped>
+.knowledge-hint{background:#e7f3f1;color:#176c69;padding:13px 16px;border-radius:9px;font-size:13px;margin:0 0 20px}.clickable{cursor:pointer}.clickable:hover{background:#f8fafc}.knowledge-head{display:flex;justify-content:space-between;gap:12px}.knowledge h2{font-size:25px;letter-spacing:-.04em;margin:25px 0 8px}.knowledge h2+p{color:#748399;font-size:13px}.knowledge a{color:#176c69}.version-tabs{display:flex;gap:7px;overflow:auto;margin:24px 0 18px}.version-tabs button{border:1px solid #d2dce6;background:#fff;color:#60718a;padding:10px 16px;border-radius:9px;white-space:nowrap}.version-tabs button.active{background:#e7f3f1;border-color:#176c69;color:#176c69}.review-strip{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#7a899b;font-size:12px}.knowledge-section{margin-top:27px}.knowledge-section h3{font-size:17px}.chunk-card{background:#fff;border:1px solid #e3e9f1;border-radius:12px;padding:18px;margin:12px 0}.chunk-card.excluded{opacity:.6}.chunk-meta{display:flex;justify-content:space-between;font-size:12px;color:#748399}.chunk-card p{line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.chunk-card textarea{width:100%;margin-top:15px}.chunk-actions{display:flex;justify-content:flex-end;gap:10px}.approval-box{background:#fff;border:1px solid #e3e9f1;border-radius:12px;padding:20px;margin:24px 0;display:grid;gap:15px;justify-items:end}.approval-box label,.approval-box textarea{width:100%}.knowledge .modal{max-width:650px}.knowledge .modal form{max-height:70vh;overflow:auto;padding-right:4px}.knowledge .modal textarea{width:100%}
+</style>

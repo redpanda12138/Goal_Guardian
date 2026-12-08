@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { api, session, type Admin, type Audit, type Feedback, type Page } from './api'
+import KnowledgeView from './KnowledgeView.vue'
 
-type View = 'overview' | 'feedback' | 'admins' | 'audit'
+type View = 'overview' | 'feedback' | 'admins' | 'audit' | 'knowledge'
 type Language = 'zh' | 'en'
 
 const words = {
   zh: {
     title: '管理工作台', subtitle: 'GoalGuardian · 运营与知识管理', signIn: '管理员登录', username: '用户名', password: '密码', login: '登录', logout: '退出登录',
-    overview: '概览', feedback: '用户反馈', admins: '管理员', audit: '审计记录', language: 'English',
+    overview: '概览', feedback: '用户反馈', admins: '管理员', audit: '审计记录', knowledge: '知识库', language: 'English',
     accountCount: '账户总数', newAccounts: '近 7 天新账户', pending: '待处理反馈', processing: '处理中反馈', resolved: '已解决反馈',
     status: '状态', content: '反馈内容', contact: '联系方式', created: '创建时间', actions: '操作', details: '处理', note: '处理备注', save: '保存', cancel: '取消',
     all: '全部', PENDING: '待处理', PROCESSING: '处理中', RESOLVED: '已解决', ACTIVE: '启用',
@@ -20,7 +21,7 @@ const words = {
   },
   en: {
     title: 'Admin workspace', subtitle: 'GoalGuardian · Operations and knowledge', signIn: 'Administrator sign in', username: 'Username', password: 'Password', login: 'Sign in', logout: 'Sign out',
-    overview: 'Overview', feedback: 'Feedback', admins: 'Administrators', audit: 'Audit log', language: '中文',
+    overview: 'Overview', feedback: 'Feedback', admins: 'Administrators', audit: 'Audit log', knowledge: 'Knowledge', language: '中文',
     accountCount: 'Total accounts', newAccounts: 'New accounts in 7 days', pending: 'Pending feedback', processing: 'In progress', resolved: 'Resolved feedback',
     status: 'Status', content: 'Feedback', contact: 'Contact', created: 'Created', actions: 'Actions', details: 'Handle', note: 'Handling note', save: 'Save', cancel: 'Cancel',
     all: 'All', PENDING: 'Pending', PROCESSING: 'Processing', RESOLVED: 'Resolved', ACTIVE: 'Active',
@@ -135,15 +136,16 @@ onMounted(async () => {
     </header>
     <main v-if="!loggedIn" class="login-wrap"><section class="login-card"><div class="eyebrow">GOALGUARDIAN ADMIN</div><h1>{{ t.signIn }}</h1><p>{{ t.loginHint }}</p><form @submit.prevent="login"><label>{{ t.username }}<input v-model.trim="username" autocomplete="username" required maxlength="80" /></label><label>{{ t.password }}<input v-model="password" type="password" autocomplete="current-password" required /></label><p v-if="error" class="error" role="alert">{{ error }}</p><button class="primary full" :disabled="busy">{{ busy ? t.loading : t.login }}</button></form></section></main>
     <div v-else class="workspace">
-      <nav class="sidebar" :aria-label="t.title"><div class="nav-heading">WORKSPACE</div><button v-for="item in (['overview','feedback','admins','audit'] as View[])" :key="item" :class="{ active: view === item }" @click="switchView(item)">{{ t[item] }}</button><div class="sidebar-foot">GoalGuardian<br>Administration</div></nav>
+      <nav class="sidebar" :aria-label="t.title"><div class="nav-heading">WORKSPACE</div><button v-for="item in (['overview','feedback','knowledge','admins','audit'] as View[])" :key="item" :class="{ active: view === item }" @click="switchView(item)">{{ t[item] }}</button><div class="sidebar-foot">GoalGuardian<br>Administration</div></nav>
       <main class="content"><div class="page-heading"><div><div class="eyebrow">GOALGUARDIAN / {{ view.toUpperCase() }}</div><h1>{{ t[view] }}</h1></div><button class="secondary" @click="load">{{ t.retry }}</button></div>
         <p v-if="error" class="error banner" role="alert">{{ error }}</p><p v-if="notice" class="notice" role="status">{{ notice }}</p>
         <div v-if="loading" class="loading">{{ t.loading }}</div>
         <template v-else-if="view === 'overview'"><div class="metrics"><article class="metric"><span>{{ t.accountCount }}</span><strong>{{ overview?.account_count ?? '—' }}</strong></article><article class="metric"><span>{{ t.newAccounts }}</span><strong>{{ overview?.new_accounts_7d ?? '—' }}</strong></article><article class="metric"><span>{{ t.pending }}</span><strong>{{ overview?.feedback_by_status.PENDING ?? 0 }}</strong></article><article class="metric"><span>{{ t.processing }}</span><strong>{{ overview?.feedback_by_status.PROCESSING ?? 0 }}</strong></article><article class="metric"><span>{{ t.resolved }}</span><strong>{{ overview?.feedback_by_status.RESOLVED ?? 0 }}</strong></article></div></template>
         <template v-else-if="view === 'feedback'"><div class="toolbar"><select :value="feedbackFilter" @change="changeFilter(($event.target as HTMLSelectElement).value)"><option value="">{{ t.all }}</option><option v-for="option in ['PENDING','PROCESSING','RESOLVED']" :key="option" :value="option">{{ status(option) }}</option></select></div><div class="table-wrap"><table><thead><tr><th>ID</th><th>{{ t.content }}</th><th>{{ t.contact }}</th><th>{{ t.status }}</th><th>{{ t.created }}</th><th>{{ t.actions }}</th></tr></thead><tbody><tr v-for="item in feedback.items" :key="item.id"><td>#{{ item.id }}</td><td class="wide-cell">{{ item.content }}</td><td>{{ item.contact }}</td><td><span class="badge">{{ status(item.status) }}</span></td><td>{{ date(item.create_time) }}</td><td><button class="link-button" @click="edit(item)">{{ t.details }}</button></td></tr><tr v-if="!feedback.items.length"><td colspan="6" class="empty">{{ t.empty }}</td></tr></tbody></table></div></template>
         <template v-else-if="view === 'admins'"><div class="toolbar"><button class="primary" @click="showCreate = true; newPassword = ''">+ {{ t.addAdmin }}</button></div><div class="table-wrap"><table><thead><tr><th>{{ t.username }}</th><th>{{ t.status }}</th><th>{{ t.created }}</th><th>{{ t.actions }}</th></tr></thead><tbody><tr v-for="item in admins.items" :key="item.id"><td>{{ item.username }}</td><td><span class="badge">{{ item.disabled_at ? t.disable : status(item.status) }}</span></td><td>{{ date(item.created_at) }}</td><td class="actions"><button class="link-button" @click="resetting = item; newPassword = ''">{{ t.resetPassword }}</button><button v-if="!item.disabled_at && item.id !== currentAdmin?.id" class="link-button danger" @click="disableAdmin(item)">{{ t.disable }}</button></td></tr><tr v-if="!admins.items.length"><td colspan="4" class="empty">{{ t.empty }}</td></tr></tbody></table></div></template>
-        <template v-else><div class="table-wrap"><table><thead><tr><th>{{ t.created }}</th><th>{{ t.actor }}</th><th>{{ t.action }}</th><th>{{ t.resource }}</th><th>{{ t.outcome }}</th><th>{{ t.summary }}</th></tr></thead><tbody><tr v-for="item in audit.items" :key="item.id"><td>{{ date(item.create_time) }}</td><td>{{ item.actor_id }}</td><td>{{ item.action }}</td><td>{{ item.resource_type }} · {{ item.resource_id }}</td><td>{{ item.outcome }}</td><td>{{ item.change_summary || '—' }}</td></tr><tr v-if="!audit.items.length"><td colspan="6" class="empty">{{ t.empty }}</td></tr></tbody></table></div></template>
-        <div v-if="view !== 'overview'" class="pagination"><span>{{ t.total }} {{ currentTotal }} {{ t.records }}</span><div><button class="secondary" :disabled="page <= 1" @click="page--">{{ t.previous }}</button><span>{{ page }}</span><button class="secondary" :disabled="page * 20 >= currentTotal" @click="page++">{{ t.next }}</button></div></div>
+        <template v-else-if="view === 'audit'"><div class="table-wrap"><table><thead><tr><th>{{ t.created }}</th><th>{{ t.actor }}</th><th>{{ t.action }}</th><th>{{ t.resource }}</th><th>{{ t.outcome }}</th><th>{{ t.summary }}</th></tr></thead><tbody><tr v-for="item in audit.items" :key="item.id"><td>{{ date(item.create_time) }}</td><td>{{ item.actor_id }}</td><td>{{ item.action }}</td><td>{{ item.resource_type }} · {{ item.resource_id }}</td><td>{{ item.outcome }}</td><td>{{ item.change_summary || '—' }}</td></tr><tr v-if="!audit.items.length"><td colspan="6" class="empty">{{ t.empty }}</td></tr></tbody></table></div></template>
+        <KnowledgeView v-else :language="language" :admin-id="currentAdmin?.id || ''" />
+        <div v-if="view !== 'overview' && view !== 'knowledge'" class="pagination"><span>{{ t.total }} {{ currentTotal }} {{ t.records }}</span><div><button class="secondary" :disabled="page <= 1" @click="page--">{{ t.previous }}</button><span>{{ page }}</span><button class="secondary" :disabled="page * 20 >= currentTotal" @click="page++">{{ t.next }}</button></div></div>
       </main>
     </div>
     <div v-if="selectedFeedback" class="modal-backdrop" @click.self="selectedFeedback = null"><section class="modal" role="dialog" aria-modal="true" :aria-label="t.details"><h2>{{ t.details }} #{{ selectedFeedback.id }}</h2><p class="original">{{ selectedFeedback.content }}</p><p>{{ t.contact }}: {{ selectedFeedback.contact }}</p><label>{{ t.status }}<select v-model="editStatus"><option v-for="option in ['PENDING','PROCESSING','RESOLVED']" :key="option" :value="option">{{ status(option) }}</option></select></label><label>{{ t.note }}<textarea v-model="editNote" maxlength="2000" rows="5"></textarea></label><div class="modal-actions"><button class="secondary" @click="selectedFeedback = null">{{ t.cancel }}</button><button class="primary" :disabled="busy" @click="saveFeedback">{{ t.save }}</button></div></section></div>
