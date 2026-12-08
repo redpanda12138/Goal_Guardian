@@ -18,6 +18,7 @@ from app.api.topics_route import router as topic_routes
 from app.api.mas_routes import router as mas_routes
 from app.api.admin_routes import router as admin_routes
 from app.api.admin_rag_routes import router as admin_rag_routes
+from app.api.internal_rag_routes import router as internal_rag_routes
 from app.services.mas.oa_scheduler_service import start_oa_scheduler, stop_oa_scheduler
 
 app = FastAPI()
@@ -51,6 +52,7 @@ app.include_router(message_routes, prefix=f"{Config.API_PREFIX}/v1")
 app.include_router(mas_routes, prefix=f"{Config.API_PREFIX}/v1")
 app.include_router(admin_routes, prefix=f"{Config.API_PREFIX}/v1")
 app.include_router(admin_rag_routes, prefix=f"{Config.API_PREFIX}/v1")
+app.include_router(internal_rag_routes, prefix=f"{Config.API_PREFIX}/v1")
 
 # ========== 调试：验证MAS路由注册 ==========
 # 在启动时打印所有MAS相关路由，用于调试
