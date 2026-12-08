@@ -1,0 +1,232 @@
+"""Administrator-only draft knowledge ingestion and independent review."""
+
+import datetime
+import hashlib
+import uuid
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, constr
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.core.admin_auth import require_admin
+from app.db import get_db
+from app.db.account_entities import AccountEntity
+from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity
+from app.db.sys_entities import AdminAuditEntity
+from app.services.mas.markdown_chunks import split_markdown
+
+
+router = APIRouter(prefix="/admin/rag", tags=["admin-rag"])
+
+
+class NewDocument(BaseModel):
+    title: constr(min_length=1, max_length=250)
+    language: constr(regex="^(en|zh)$")
+    publisher: constr(min_length=1, max_length=250)
+    source_url: Optional[constr(max_length=1000)] = None
+    markdown_content: constr(min_length=1, max_length=100000)
+
+
+class NewVersion(BaseModel):
+    markdown_content: constr(min_length=1, max_length=100000)
+
+
+class ChunkUpdate(BaseModel):
+    content: Optional[constr(min_length=1, max_length=1000)] = None
+    excluded: Optional[bool] = None
+
+
+class Approval(BaseModel):
+    note: Optional[constr(max_length=2000)] = None
+
+
+def _hash(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _document(row: RagDocumentEntity) -> dict:
+    return {
+        "id": row.id, "title": row.title, "language": row.language,
+        "publisher": row.publisher, "source_url": row.source_url,
+        "current_version_id": row.current_version_id,
+        "archived_at": row.archived_at, "created_by": row.created_by,
+        "created_at": row.created_at,
+    }
+
+
+def _version(row: RagDocumentVersionEntity) -> dict:
+    return {
+        "id": row.id, "document_id": row.document_id,
+        "version_number": row.version_number, "status": row.status,
+        "content_sha256": row.content_sha256, "markdown_content": row.markdown_content,
+        "created_by": row.created_by, "created_at": row.created_at,
+        "reviewed_by": row.reviewed_by, "reviewed_at": row.reviewed_at,
+        "review_note": row.review_note,
+    }
+
+
+def _chunk(row: RagChunkEntity) -> dict:
+    return {
+        "id": row.id, "version_id": row.version_id, "position": row.position,
+        "heading_path": row.heading_path, "content": row.content,
+        "content_sha256": row.content_sha256, "excluded": row.excluded,
+    }
+
+
+def _add_version(db: Session, document_id: str, number: int, markdown: str, actor_id: str) -> RagDocumentVersionEntity:
+    try:
+        parts = split_markdown(markdown)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    version = RagDocumentVersionEntity(
+        id=f"version_{uuid.uuid4().hex}", document_id=document_id,
+        version_number=number, markdown_content=markdown,
+        content_sha256=_hash(markdown), status="DRAFT", created_by=actor_id,
+    )
+    db.add(version)
+    for position, (heading, content) in enumerate(parts):
+        db.add(RagChunkEntity(
+            id=f"chunk_{uuid.uuid4().hex}", version_id=version.id,
+            position=position, heading_path=heading[:1000], content=content,
+            content_sha256=_hash(content), excluded=False,
+        ))
+    return version
+
+
+@router.get("/documents")
+def list_documents(
+    page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db), _admin: AccountEntity = Depends(require_admin),
+):
+    query = db.query(RagDocumentEntity).filter(RagDocumentEntity.archived_at.is_(None))
+    rows = (query.order_by(RagDocumentEntity.created_at.desc(), RagDocumentEntity.id.desc())
+            .offset((page - 1) * page_size).limit(page_size).all())
+    return {"total": query.count(), "items": [_document(row) for row in rows]}
+
+
+@router.post("/documents", status_code=201)
+def create_document(
+    request: NewDocument, db: Session = Depends(get_db),
+    admin: AccountEntity = Depends(require_admin),
+):
+    if not request.title.strip() or not request.publisher.strip():
+        raise HTTPException(status_code=422, detail="Title and publisher are required")
+    document = RagDocumentEntity(
+        id=f"document_{uuid.uuid4().hex}", title=request.title.strip(),
+        language=request.language, publisher=request.publisher.strip(),
+        source_url=request.source_url, created_by=admin.id,
+    )
+    db.add(document)
+    version = _add_version(db, document.id, 1, request.markdown_content, admin.id)
+    db.add(AdminAuditEntity(
+        actor_id=admin.id, action="rag.document.create", resource_type="rag_document",
+        resource_id=document.id, outcome="SUCCESS", change_summary=version.id,
+    ))
+    db.commit()
+    return {"document": _document(document), "version": _version(version)}
+
+
+@router.get("/documents/{document_id}")
+def get_document(
+    document_id: str, db: Session = Depends(get_db),
+    _admin: AccountEntity = Depends(require_admin),
+):
+    document = db.get(RagDocumentEntity, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    versions = (db.query(RagDocumentVersionEntity).filter_by(document_id=document_id)
+                .order_by(RagDocumentVersionEntity.version_number.desc()).all())
+    return {"document": _document(document), "versions": [_version(row) for row in versions]}
+
+
+@router.post("/documents/{document_id}/versions", status_code=201)
+def create_version(
+    document_id: str, request: NewVersion, db: Session = Depends(get_db),
+    admin: AccountEntity = Depends(require_admin),
+):
+    document = db.query(RagDocumentEntity).filter_by(id=document_id).with_for_update().first()
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if document.archived_at is not None:
+        raise HTTPException(status_code=409, detail="Document is archived")
+    previous = db.query(func.max(RagDocumentVersionEntity.version_number)).filter_by(document_id=document_id).scalar() or 0
+    version = _add_version(db, document_id, previous + 1, request.markdown_content, admin.id)
+    db.add(AdminAuditEntity(
+        actor_id=admin.id, action="rag.version.create", resource_type="rag_version",
+        resource_id=version.id, outcome="SUCCESS", change_summary=f"version {previous + 1}",
+    ))
+    db.commit()
+    return _version(version)
+
+
+@router.get("/versions/{version_id}/chunks")
+def list_chunks(
+    version_id: str, db: Session = Depends(get_db),
+    _admin: AccountEntity = Depends(require_admin),
+):
+    version = db.get(RagDocumentVersionEntity, version_id)
+    if version is None:
+        raise HTTPException(status_code=404, detail="Version not found")
+    chunks = (db.query(RagChunkEntity).filter_by(version_id=version_id)
+              .order_by(RagChunkEntity.position).all())
+    return {"version": _version(version), "items": [_chunk(row) for row in chunks]}
+
+
+@router.patch("/chunks/{chunk_id}")
+def update_chunk(
+    chunk_id: str, request: ChunkUpdate, db: Session = Depends(get_db),
+    admin: AccountEntity = Depends(require_admin),
+):
+    if not request.__fields_set__:
+        raise HTTPException(status_code=400, detail="No changes supplied")
+    chunk = db.query(RagChunkEntity).filter_by(id=chunk_id).with_for_update().first()
+    if chunk is None:
+        raise HTTPException(status_code=404, detail="Chunk not found")
+    version = db.query(RagDocumentVersionEntity).filter_by(id=chunk.version_id).with_for_update().first()
+    if version.status != "DRAFT":
+        raise HTTPException(status_code=409, detail="Approved chunks are immutable")
+    if "content" in request.__fields_set__:
+        if request.content is None or not request.content.strip():
+            raise HTTPException(status_code=422, detail="Chunk content is empty")
+        chunk.content = request.content.strip()
+        chunk.content_sha256 = _hash(chunk.content)
+    if "excluded" in request.__fields_set__:
+        if request.excluded is None:
+            raise HTTPException(status_code=422, detail="Excluded must be a boolean")
+        chunk.excluded = request.excluded
+    db.add(AdminAuditEntity(
+        actor_id=admin.id, action="rag.chunk.update", resource_type="rag_chunk",
+        resource_id=chunk.id, outcome="SUCCESS",
+        change_summary=",".join(sorted(request.__fields_set__)),
+    ))
+    db.commit()
+    return _chunk(chunk)
+
+
+@router.post("/versions/{version_id}/approve")
+def approve_version(
+    version_id: str, request: Approval, db: Session = Depends(get_db),
+    admin: AccountEntity = Depends(require_admin),
+):
+    version = db.query(RagDocumentVersionEntity).filter_by(id=version_id).with_for_update().first()
+    if version is None:
+        raise HTTPException(status_code=404, detail="Version not found")
+    if version.status != "DRAFT":
+        raise HTTPException(status_code=409, detail="Only draft versions can be approved")
+    if version.created_by == admin.id:
+        raise HTTPException(status_code=409, detail="A different administrator must review this version")
+    included = db.query(RagChunkEntity.id).filter_by(version_id=version_id, excluded=False).first()
+    if included is None:
+        raise HTTPException(status_code=409, detail="No included chunks to approve")
+    version.status = "APPROVED"
+    version.reviewed_by = admin.id
+    version.reviewed_at = datetime.datetime.now()
+    version.review_note = request.note
+    db.add(AdminAuditEntity(
+        actor_id=admin.id, action="rag.version.approve", resource_type="rag_version",
+        resource_id=version.id, outcome="SUCCESS", change_summary="approved",
+    ))
+    db.commit()
+    return _version(version)
