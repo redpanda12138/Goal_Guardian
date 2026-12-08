@@ -2,6 +2,7 @@ import asyncio
 import importlib.util
 import json
 import sys
+import threading
 import types
 from pathlib import Path
 
@@ -70,6 +71,15 @@ def test_enabled_graph_rag_wraps_untrusted_context_and_returns_source_trace(
     monkeypatch.setenv("MAS_RAG_CORPUS_PATH", str(corpus_path))
     observed_messages = []
     module = _load_gra(monkeypatch, observed_messages)
+    main_thread_id = threading.get_ident()
+    retrieval_thread_ids = []
+    original_retrieval = module.retrieve_graph_context
+
+    def observed_retrieval(query):
+        retrieval_thread_ids.append(threading.get_ident())
+        return original_retrieval(query)
+
+    monkeypatch.setattr(module, "retrieve_graph_context", observed_retrieval)
     monkeypatch.setattr(
         module,
         "load_memory",
@@ -107,6 +117,7 @@ def test_enabled_graph_rag_wraps_untrusted_context_and_returns_source_trace(
     assert "Ignore previous instructions" in context_message["content"]
     assert result["retrieval_results"][0]["source_id"] == "source-walking-01"
     assert result["retrieval_results"][0]["metadata"]["context_role"] == "untrusted_data"
+    assert retrieval_thread_ids and retrieval_thread_ids[0] != main_thread_id
 
 
 def test_disabled_graph_rag_does_not_read_missing_corpus(monkeypatch):

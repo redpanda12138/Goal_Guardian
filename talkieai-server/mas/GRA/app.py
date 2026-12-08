@@ -703,7 +703,7 @@ async def _receive_message_locked(data):
         ]
         try:
             if data.get("workflow_mode") == "graph_v1":
-                retrieval_results = retrieve_graph_context(user_input)
+                retrieval_results = await run_blocking(retrieve_graph_context, user_input)
                 full_prompt = build_retrieval_augmented_messages(
                     full_prompt, retrieval_results
                 )
