@@ -16,6 +16,7 @@ from app.db.account_entities import AccountEntity
 from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity
 from app.db.sys_entities import AdminAuditEntity
 from app.services.mas.markdown_chunks import split_markdown
+from app.services.mas.published_knowledge_retrieval import retrieve_published
 
 
 router = APIRouter(prefix="/admin/rag", tags=["admin-rag"])
@@ -40,6 +41,11 @@ class ChunkUpdate(BaseModel):
 
 class Approval(BaseModel):
     note: Optional[constr(max_length=2000)] = None
+
+
+class RetrievalTest(BaseModel):
+    query: constr(min_length=1, max_length=1000)
+    top_k: int = 3
 
 
 def _hash(text: str) -> str:
@@ -315,3 +321,17 @@ def publish_version(
     ))
     db.commit()
     return {"document": _document(document), "version": _version(version)}
+
+
+@router.post("/retrieve-test")
+def test_retrieval(
+    request: RetrievalTest, db: Session = Depends(get_db),
+    _admin: AccountEntity = Depends(require_admin),
+):
+    if not 1 <= request.top_k <= 5:
+        raise HTTPException(status_code=422, detail="top_k must be between 1 and 5")
+    try:
+        items = retrieve_published(db, request.query, top_k=request.top_k)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"items": items}

@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from tests.test_admin_rag_drafts import rag_client
 from app.db.rag_entities import RagDocumentEntity, RagDocumentVersionEntity
 from app.db.sys_entities import AdminAuditEntity
+from app.api import admin_rag_routes
+from app.services.mas.published_knowledge_retrieval import retrieve_published
 
 
 def test_publication_switches_live_version_atomically(rag_client):
@@ -45,3 +47,32 @@ def test_publication_switches_live_version_atomically(rag_client):
         assert db.get(RagDocumentVersionEntity, first_id).status == "SUPERSEDED"
         assert db.get(RagDocumentVersionEntity, second_id).status == "PUBLISHED"
         assert db.query(AdminAuditEntity).filter_by(action="rag.version.publish").count() == 2
+
+
+def test_admin_retrieval_probe_is_private_and_uses_published_content(rag_client, monkeypatch):
+    client, principal, engine = rag_client
+    path = "/api/v1/admin/rag"
+    assert client.post(path + "/retrieve-test", json={"query": "walking"}).status_code == 403
+    principal["id"] = "author"
+    created = client.post(path + "/documents", json={
+        "title": "Walking guide", "language": "en", "publisher": "Clinic",
+        "markdown_content": "# Walking\n\nWalking slowly helps."}).json()
+    version_id = created["version"]["id"]
+    principal["id"] = "reviewer"
+    assert client.post(path + "/versions/" + version_id + "/approve", json={}).status_code == 200
+    with Session(engine) as db:
+        db.get(RagDocumentVersionEntity, version_id).status = "STAGED"
+        db.commit()
+    assert client.post(path + "/versions/" + version_id + "/publish").status_code == 200
+
+    def lexical_only(db, query, *, top_k):
+        def unavailable():
+            raise RuntimeError("embedding unavailable")
+        return retrieve_published(db, query, top_k=top_k, provider_factory=unavailable)
+
+    monkeypatch.setattr(admin_rag_routes, "retrieve_published", lexical_only)
+    response = client.post(path + "/retrieve-test", json={"query": "walking"})
+    assert response.status_code == 200, response.text
+    assert len(response.json()["items"]) == 1
+    assert response.json()["items"][0]["content"] == "Walking slowly helps."
+    assert client.post(path + "/retrieve-test", json={"query": "walking", "top_k": 6}).status_code == 422
