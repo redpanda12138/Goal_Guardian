@@ -156,6 +156,26 @@ def get_document(
     return {"document": _document(document), "versions": [_version(row) for row in versions]}
 
 
+@router.post("/documents/{document_id}/archive")
+def archive_document(
+    document_id: str, db: Session = Depends(get_db),
+    admin: AccountEntity = Depends(require_admin),
+):
+    document = db.query(RagDocumentEntity).filter_by(id=document_id).with_for_update().first()
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if document.archived_at is not None:
+        raise HTTPException(status_code=409, detail="Document is already archived")
+    document.archived_at = datetime.datetime.now()
+    db.add(AdminAuditEntity(
+        actor_id=admin.id, action="rag.document.archive", resource_type="rag_document",
+        resource_id=document.id, outcome="SUCCESS",
+        change_summary=f"current_version={document.current_version_id or 'none'}",
+    ))
+    db.commit()
+    return _document(document)
+
+
 @router.post("/documents/{document_id}/versions", status_code=201)
 def create_version(
     document_id: str, request: NewVersion, db: Session = Depends(get_db),

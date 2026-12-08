@@ -76,3 +76,37 @@ def test_admin_retrieval_probe_is_private_and_uses_published_content(rag_client,
     assert len(response.json()["items"]) == 1
     assert response.json()["items"][0]["content"] == "Walking slowly helps."
     assert client.post(path + "/retrieve-test", json={"query": "walking", "top_k": 6}).status_code == 422
+
+
+def test_archived_document_immediately_leaves_retrieval_and_remains_auditable(rag_client):
+    client, principal, engine = rag_client
+    path = "/api/v1/admin/rag"
+    principal["id"] = "author"
+    created = client.post(path + "/documents", json={
+        "title": "Walking guide", "language": "en", "publisher": "Clinic",
+        "markdown_content": "# Walking\n\nWalking slowly helps.",
+    }).json()
+    document_id = created["document"]["id"]
+    version_id = created["version"]["id"]
+    principal["id"] = "reviewer"
+    assert client.post(path + "/versions/" + version_id + "/approve", json={}).status_code == 200
+    with Session(engine) as db:
+        db.get(RagDocumentVersionEntity, version_id).status = "STAGED"
+        db.commit()
+    assert client.post(path + "/versions/" + version_id + "/publish").status_code == 200
+
+    assert client.post(path + "/documents/" + document_id + "/archive").status_code == 200
+    assert client.post(path + "/documents/" + document_id + "/archive").status_code == 409
+    assert client.post(path + "/versions/" + version_id + "/publish").status_code == 409
+    assert client.post(path + "/documents/" + document_id + "/versions", json={
+        "markdown_content": "# Walking\n\nNew content.",
+    }).status_code == 409
+    assert client.get(path + "/documents").json()["total"] == 0
+    detail = client.get(path + "/documents/" + document_id).json()["document"]
+    assert detail["archived_at"] is not None
+    with Session(engine) as db:
+        def unavailable():
+            raise RuntimeError("embedding unavailable")
+        assert retrieve_published(db, "walking", provider_factory=unavailable) == []
+        assert db.get(RagDocumentVersionEntity, version_id).status == "PUBLISHED"
+        assert db.query(AdminAuditEntity).filter_by(action="rag.document.archive").count() == 1
