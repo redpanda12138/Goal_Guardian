@@ -117,6 +117,53 @@ def test_disabled_graph_rag_does_not_read_missing_corpus(monkeypatch):
     assert module.retrieve_graph_context("weekly walking") == []
 
 
+def test_published_graph_rag_uses_internal_service_and_degrades_on_outage(monkeypatch):
+    monkeypatch.setenv("MAS_RAG_ENABLED", "true")
+    monkeypatch.setenv("MAS_RAG_SOURCE", "published")
+    monkeypatch.setenv("RAG_SERVICE_TOKEN", "a" * 32)
+    module = _load_gra(monkeypatch, [])
+    observed = []
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return {"items": [{"source_id": "chunk_current", "content": "Walking helps.",
+                               "metadata": {"context_role": "untrusted_data"}}]}
+
+    def post(url, *, json, headers, timeout):
+        observed.append((url, json, headers, timeout))
+        return Response()
+
+    monkeypatch.setattr(module.requests, "post", post)
+    assert module.retrieve_graph_context("walking")[0]["source_id"] == "chunk_current"
+    assert observed[0][1] == {"query": "walking", "top_k": 3}
+    assert observed[0][2]["X-Rag-Service-Token"] == "a" * 32
+
+    def unavailable(*_args, **_kwargs):
+        raise module.requests.RequestException("temporary outage")
+
+    monkeypatch.setattr(module.requests, "post", unavailable)
+    assert module.retrieve_graph_context("walking") == []
+
+
+def test_adaptive_reply_survives_missing_published_rag_configuration(monkeypatch):
+    monkeypatch.setenv("MAS_RAG_ENABLED", "true")
+    monkeypatch.setenv("MAS_RAG_SOURCE", "published")
+    monkeypatch.delenv("RAG_SERVICE_TOKEN", raising=False)
+    module = _load_gra(monkeypatch, [])
+    monkeypatch.setattr(module, "generate_stage_reply",
+                        lambda *_args, **_kwargs: {"content": "Continue safely"})
+
+    class Request:
+        async def json(self):
+            return {"chat_history": [{"role": "user", "content": "walking"}]}
+
+    result = asyncio.run(module.adaptive_reply(Request()))
+    assert result["content"] == "Continue safely"
+    assert result["retrieval_results"] == []
+
+
 @pytest.mark.parametrize(
     "payload",
     [
