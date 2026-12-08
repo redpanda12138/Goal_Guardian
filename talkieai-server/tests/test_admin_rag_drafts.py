@@ -81,6 +81,10 @@ def test_draft_lifecycle_requires_independent_reviewer(rag_client):
     assert created.status_code == 201, created.text
     document_id = created.json()["document"]["id"]
     version_id = created.json()["version"]["id"]
+    duplicate = client.post(path + "/documents/" + document_id + "/versions", json={
+        "markdown_content": payload["markdown_content"]})
+    assert duplicate.status_code == 409
+    assert "version 1" in duplicate.json()["detail"]
     chunks = client.get(path + "/versions/" + version_id + "/chunks").json()["items"]
     assert chunks[0]["heading_path"] == "Walking"
     assert client.post(path + "/versions/" + version_id + "/approve", json={}).status_code == 409

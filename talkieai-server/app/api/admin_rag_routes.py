@@ -226,6 +226,11 @@ def create_version(
         raise HTTPException(status_code=404, detail="Document not found")
     if document.archived_at is not None:
         raise HTTPException(status_code=409, detail="Document is archived")
+    duplicate = (db.query(RagDocumentVersionEntity.version_number)
+                 .filter_by(document_id=document_id, content_sha256=_hash(request.markdown_content))
+                 .first())
+    if duplicate is not None:
+        raise HTTPException(status_code=409, detail=f"Markdown already exists as version {duplicate[0]}")
     previous = db.query(func.max(RagDocumentVersionEntity.version_number)).filter_by(document_id=document_id).scalar() or 0
     version = _add_version(db, document_id, previous + 1, request.markdown_content, admin.id)
     db.add(AdminAuditEntity(
