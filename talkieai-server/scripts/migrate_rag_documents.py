@@ -3,7 +3,7 @@
 from sqlalchemy import text
 
 from app.db import engine
-from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity, RagRuntimeConfigEntity
+from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity, RagRuntimeConfigEntity, RagRetrievalMetricEntity
 
 
 def migrate() -> None:
@@ -12,6 +12,7 @@ def migrate() -> None:
     RagChunkEntity.__table__.create(bind=engine, checkfirst=True)
     RagIngestionJobEntity.__table__.create(bind=engine, checkfirst=True)
     RagRuntimeConfigEntity.__table__.create(bind=engine, checkfirst=True)
+    RagRetrievalMetricEntity.__table__.create(bind=engine, checkfirst=True)
     with engine.begin() as connection:
         connection.execute(text("""
             INSERT INTO rag_runtime_config

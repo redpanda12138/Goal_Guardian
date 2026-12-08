@@ -76,3 +76,14 @@ class RagRuntimeConfigEntity(Base):
     minimum_similarity = Column(Float, nullable=False, default=0.3)
     rrf_constant = Column(Integer, nullable=False, default=60)
     updated_at = Column(DateTime, default=datetime.datetime.now, nullable=False)
+
+
+class RagRetrievalMetricEntity(Base):
+    __tablename__ = "rag_retrieval_metric"
+
+    id = Column(String(80), primary_key=True)
+    created_at = Column(DateTime, default=datetime.datetime.now, nullable=False)
+    duration_ms = Column(Integer, nullable=False)
+    result_count = Column(Integer, nullable=False)
+    mode = Column(String(30), nullable=False)
+    error_code = Column(String(80), nullable=True)
