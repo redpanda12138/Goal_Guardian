@@ -21,6 +21,7 @@ from mas_memory_store import load_json, save_json
 from lexical_retriever import CorpusValidationError, LexicalRetriever
 from prompt_guard import build_coach_prompt, safe_coach_reply
 from tool_catalog import openai_tool_catalog
+from adaptive_agent import generate_stage_reply
 
 # === Configuration ===
 MMA_URL = "http://mma:8000/patient_goals"
@@ -29,7 +30,9 @@ OA_USER_URL = "http://oa:8000/receive_user_message"
 SCA_URL = "http://oa:8000/trigger_agent"
 REQUEST_TIMEOUT_SECONDS = 15
 RAG_ENABLED = os.getenv("MAS_RAG_ENABLED", "false").lower() == "true"
+RAG_SOURCE = os.getenv("MAS_RAG_SOURCE", "file").strip().lower()
 RAG_CORPUS_PATH = os.getenv("MAS_RAG_CORPUS_PATH", "").strip()
+RAG_BACKEND_URL = os.getenv("MAS_RAG_BACKEND_URL", "http://backend:8098/api/v1/internal/rag/retrieve").strip()
 RAG_MAX_FILE_BYTES = 2_000_000
 
 MEMORY_FILE = Path("/app/memory/gra_conversations.json")
@@ -44,6 +47,39 @@ def retrieve_graph_context(query, top_k=3):
     """Load and query the configured approved corpus for a graph-only turn."""
     if not RAG_ENABLED:
         return []
+    if RAG_SOURCE == "published":
+        token = os.getenv("RAG_SERVICE_TOKEN", "")
+        if len(token) < 32:
+            raise RAGConfigurationError("RAG_SERVICE_TOKEN is required for published knowledge")
+        try:
+            response = requests.post(
+                RAG_BACKEND_URL,
+                json={"query": query, "top_k": top_k},
+                headers={"X-Rag-Service-Token": token},
+                timeout=(3, 10),
+            )
+            if response.status_code in (401, 403):
+                raise RAGConfigurationError("published RAG access was denied")
+            if response.status_code != 200:
+                return []
+            payload = response.json()
+            if not isinstance(payload, dict):
+                return []
+            items = payload.get("items")
+            if not isinstance(items, list) or len(items) > 5:
+                return []
+            for item in items:
+                if (not isinstance(item, dict) or not isinstance(item.get("source_id"), str)
+                        or not isinstance(item.get("content"), str)
+                        or not 0 < len(item["content"]) <= 1200
+                        or not isinstance(item.get("metadata"), dict)
+                        or item["metadata"].get("context_role") != "untrusted_data"):
+                    return []
+            return items
+        except (requests.RequestException, ValueError, TypeError):
+            return []
+    if RAG_SOURCE != "file":
+        raise RAGConfigurationError("unsupported RAG source")
     if not RAG_CORPUS_PATH:
         raise RAGConfigurationError("MAS_RAG_CORPUS_PATH is required when RAG is enabled")
 
@@ -98,6 +134,22 @@ def build_retrieval_augmented_messages(messages, retrieval_results):
 
 # === Initialization ===
 app = FastAPI()
+
+
+@app.post("/adaptive_reply")
+async def adaptive_reply(request: Request):
+    data = await request.json()
+    history = data.get("chat_history") or []
+    query = next((item.get("content", "") for item in reversed(history) if item.get("role") == "user"), "")
+    try:
+        retrieval = await run_blocking(retrieve_graph_context, query)
+    except RAGConfigurationError:
+        retrieval = []
+    data["context"] = {**data.get("context", {}), "retrieval": retrieval}
+    output = await run_blocking(generate_stage_reply, "GRA", data, ai_helper.ask_ai_message, openai_tool_catalog())
+    return {**output, "retrieval_results": retrieval}
+
+
 _patient_locks = {}
 _patient_locks_guard = asyncio.Lock()
 
@@ -651,7 +703,7 @@ async def _receive_message_locked(data):
         ]
         try:
             if data.get("workflow_mode") == "graph_v1":
-                retrieval_results = retrieve_graph_context(user_input)
+                retrieval_results = await run_blocking(retrieve_graph_context, user_input)
                 full_prompt = build_retrieval_augmented_messages(
                     full_prompt, retrieval_results
                 )

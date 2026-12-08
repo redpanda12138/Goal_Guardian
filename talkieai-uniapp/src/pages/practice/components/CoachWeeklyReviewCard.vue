@@ -116,9 +116,8 @@ const completionRateText = computed(() => formatPercent(props.review?.completion
 const deltaText = computed(() => formatSignedPercentDelta(props.review?.vs_last_week_rate));
 
 const bars = computed(() => {
-  const distribution = Array.isArray(props.review?.weekday_distribution)
-    ? props.review?.weekday_distribution
-    : [];
+  const rawDistribution = props.review?.weekday_distribution;
+  const distribution = Array.isArray(rawDistribution) ? rawDistribution : [];
   const byDay: Record<string, number> = {};
   distribution.forEach((item) => {
     const key = normalizeDayKey(item?.day || item?.label);

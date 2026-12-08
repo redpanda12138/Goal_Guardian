@@ -253,11 +253,8 @@ def test_oa_production_wiring_still_reports_turn_six_as_soa():
     assert 'current_agent = "SOA"' in source
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known legacy baseline: timeout after a remote commit can retry the same request through another agent and duplicate side effects.",
-)
-def test_api_route_timeout_does_not_fallback_to_another_agent(monkeypatch):
+@pytest.fixture
+def legacy_api_route(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
     monkeypatch.setenv("SQL_ECHO", "false")
     monkeypatch.setenv("TOKEN_SECRET", "test-secret")
@@ -266,36 +263,76 @@ def test_api_route_timeout_does_not_fallback_to_another_agent(monkeypatch):
     gateway_errors = import_server_module(
         monkeypatch, "app.services.mas.gateway_errors"
     )
+    # Exercise the legacy path regardless of developer environment switches.
+    seam = import_server_module(monkeypatch, "app.services.mas.oa_graph_seam")
+    monkeypatch.setattr(seam.Config, "MAS_OA_GRAPH_SEAM_ENABLED", False)
+    monkeypatch.setattr(seam.Config, "MAS_OA_GRAPH_SHADOW_ENABLED", False)
+    monkeypatch.setattr(
+        mas_routes, "_get_patient_id_and_release_db", lambda _db, _account_id: "patient-1"
+    )
+    return mas_routes, gateway_errors
+
+
+@pytest.mark.parametrize(("turn_index", "selected_agent"), [(6, "soa"), (13, "gra"), (14, "sca")])
+@pytest.mark.parametrize("error_type", ["MASGatewayTimeoutError", "MASGatewayTransportError", "MASGatewayHTTPError"])
+def test_api_route_failure_does_not_fallback_to_another_agent(
+    monkeypatch, legacy_api_route, turn_index, selected_agent, error_type
+):
+    mas_routes, gateway_errors = legacy_api_route
     service_calls = []
 
     async def call_mas_service(service_name, endpoint, **_kwargs):
         service_calls.append(service_name)
-        if service_name == "soa":
-            raise gateway_errors.MASGatewayTimeoutError(
+        if service_name == selected_agent:
+            raise getattr(gateway_errors, error_type)(
                 service_name,
                 endpoint,
-                "timeout after remote commit",
-                timeout_seconds=120.0,
+                "response lost after remote commit",
             )
         return {"status": "ok"}
 
-    monkeypatch.setattr(
-        mas_routes,
-        "_get_patient_id_and_release_db",
-        lambda _db, _account_id: "patient-1",
-    )
     monkeypatch.setattr(
         mas_routes.MASGatewayService,
         "call_mas_service",
         staticmethod(call_mas_service),
     )
 
-    asyncio.run(
+    response = asyncio.run(
         mas_routes.send_message(
-            mas_routes.SendMessageDTO(user_input="message", turn_index=6),
+            mas_routes.SendMessageDTO(user_input="message", turn_index=turn_index),
             db=object(),
             account_id="account-1",
         )
     )
 
-    assert service_calls == ["soa"]
+    assert service_calls == [selected_agent]
+    assert response.status == "FAILED"
+    assert response.code == "500"
+    assert response.data is None
+
+
+@pytest.mark.parametrize(
+    ("turn_index", "selected_agent"),
+    [(1, "soa"), (6, "soa"), (7, "gra"), (13, "gra"), (14, "sca"), (15, "sca")],
+)
+def test_api_route_success_preserves_legacy_boundaries(
+    monkeypatch, legacy_api_route, turn_index, selected_agent
+):
+    mas_routes, _ = legacy_api_route
+    calls = []
+    reply = {"status": "ok", "reply": "saved reply"}
+
+    async def call_mas_service(service_name, endpoint, **kwargs):
+        calls.append((service_name, endpoint, kwargs["data"]))
+        return reply
+
+    monkeypatch.setattr(mas_routes.MASGatewayService, "call_mas_service", staticmethod(call_mas_service))
+    response = asyncio.run(mas_routes.send_message(
+        mas_routes.SendMessageDTO(user_input="message", turn_index=turn_index),
+        db=object(), account_id="account-1",
+    ))
+    assert calls == [(selected_agent, "/receive_message", {
+        "patient_id": "patient-1", "user_input": "message", "turn_index": turn_index,
+    })]
+    assert response.status == "SUCCESS"
+    assert response.data == reply

@@ -8,3 +8,5 @@
 // export const GetUrl = (url: string, params: any = {}) => {
 //   return axios.get(`${url}?${qs.stringify(params)}`, params);
 // };
+
+export {};

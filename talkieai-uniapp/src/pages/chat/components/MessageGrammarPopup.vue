@@ -43,13 +43,14 @@
   </uni-popup>
 </template>
 <script setup lang="ts">
+import type { PopupHandle } from "@/models/popup";
 import { ref, nextTick, onMounted } from "vue";
 import MessageGrammar from "./MessageGrammar.vue";
 import MessagePronunciation from "./MessagePronunciation.vue";
 import WordDetail from "./WordDetail.vue";
 import type { Word } from "@/models/models";
 
-const grammarPopup = ref(null);
+const grammarPopup = ref<PopupHandle | null>(null);
 const sessionId = ref("");
 const messageId = ref("");
 const messageContent = ref("");
@@ -57,15 +58,15 @@ const fileName = ref("");
 
 const activeView = ref("grammar");
 const wordDetailShow = ref(false);
-const messageGrammarRef = ref(null);
-const messagePronunciationRef = ref(null);
-const wordDetailRef = ref(null);
+const messageGrammarRef = ref<InstanceType<typeof MessageGrammar> | null>(null);
+const messagePronunciationRef = ref<InstanceType<typeof MessagePronunciation> | null>(null);
+const wordDetailRef = ref<InstanceType<typeof WordDetail> | null>(null);
 const popupBackgoundColor = ref("");
 
 onMounted(() => {
-  if (process.env.VUE_APP_PLATFORM === "mp-weixin") {
-    popupBackgoundColor.value = "#fff";
-  }
+  // #ifdef MP-WEIXIN
+  popupBackgoundColor.value = "#fff";
+  // #endif
 });
 
 const handleCloseWordDetail = () => {
@@ -78,7 +79,7 @@ const handleWordDetail = (word: Word) => {
 
   nextTick(() => {
     setTimeout(() => {
-      wordDetailRef.value.initData(word, sessionId.value);
+      wordDetailRef.value?.initData(word, sessionId.value);
     }, 100);
   });
 };
@@ -94,18 +95,18 @@ const initData = () => {
   setTimeout(() => {
     if (activeView.value === "pronunciation") {
       nextTick(() => {
-        messagePronunciationRef.value.initData();
+        messagePronunciationRef.value?.initData();
       });
     } else {
       nextTick(() => {
-        messageGrammarRef.value.initData();
+        messageGrammarRef.value?.initData();
       });
     }
   }, 100);
 };
 
 const handleClose = () => {
-  grammarPopup.value.close();
+  grammarPopup.value?.close();
   activeView.value = "grammar";
   wordDetailShow.value = false;
 };
@@ -120,14 +121,14 @@ const open = (id: string, content: string, file: string, sessionIdVal: string, t
   } else {
     activeView.value = "grammar";
   }
-  grammarPopup.value.open();
+  grammarPopup.value?.open();
 
   nextTick(() => {
     setTimeout(() => {
       if (activeView.value === "pronunciation") {
-        messagePronunciationRef.value.initData();
+        messagePronunciationRef.value?.initData();
       } else {
-        messageGrammarRef.value.initData();
+        messageGrammarRef.value?.initData();
       }
     }, 100);
   });

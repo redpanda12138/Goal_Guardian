@@ -1,5 +1,9 @@
 import request from "@/axios/api";
+import type { CustomTopic, CustomTopicInput } from "@/models/topic";
 export default {
+  getMyTopics: (): Promise<{ data: CustomTopic[] }> => request("/topics/custom", "GET", null, false),
+  getTopicExample: (): Promise<{ data: CustomTopicInput }> => request("/topics/random", "GET", null, false),
+  createTopic: (data: CustomTopicInput): Promise<{ data: string }> => request("/topics/custom", "POST", data, true),
   getTopicData: (params: any) => {
     return request("/topics", "GET", params, false);
   },
