@@ -80,8 +80,14 @@ function openCreate(isVersion: boolean) { versionMode.value = isVersion; markdow
 async function readFile(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
+  markdown.value = ''
   if (!file.name.toLowerCase().endsWith('.md') || file.size > maxMarkdownBytes) { error.value = props.language === 'zh' ? '只支持不超过 2 MB 的 .md 文件' : 'Only .md files up to 2 MB are supported'; return }
-  markdown.value = await file.text()
+  try {
+    markdown.value = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+    error.value = ''
+  } catch {
+    error.value = props.language === 'zh' ? '文件必须使用有效的 UTF-8 编码' : 'The file must contain valid UTF-8 text'
+  }
 }
 async function submit() {
   if (!markdown.value.trim()) { error.value = t.value.noContent; return }
