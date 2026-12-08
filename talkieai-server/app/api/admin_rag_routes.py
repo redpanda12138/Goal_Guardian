@@ -281,3 +281,37 @@ def get_index_job(
     if job is None:
         raise HTTPException(status_code=404, detail="Indexing job not found")
     return _job(job)
+
+
+@router.post("/versions/{version_id}/publish")
+def publish_version(
+    version_id: str, db: Session = Depends(get_db),
+    admin: AccountEntity = Depends(require_admin),
+):
+    # Serialize every publication for one document on its parent row.
+    candidate = db.get(RagDocumentVersionEntity, version_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="Version not found")
+    document = db.query(RagDocumentEntity).filter_by(id=candidate.document_id).with_for_update().first()
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if document.archived_at is not None:
+        raise HTTPException(status_code=409, detail="Document is archived")
+    version = (db.query(RagDocumentVersionEntity).filter_by(id=version_id)
+               .with_for_update().populate_existing().first())
+    if version.status != "STAGED" or version.reviewed_by is None:
+        raise HTTPException(status_code=409, detail="Only reviewed and indexed versions can be published")
+    previous_id = document.current_version_id
+    if previous_id is not None:
+        previous = db.query(RagDocumentVersionEntity).filter_by(id=previous_id).with_for_update().first()
+        if previous is None or previous.document_id != document.id or previous.status != "PUBLISHED":
+            raise HTTPException(status_code=409, detail="Current published version is inconsistent")
+        previous.status = "SUPERSEDED"
+    version.status = "PUBLISHED"
+    document.current_version_id = version.id
+    db.add(AdminAuditEntity(
+        actor_id=admin.id, action="rag.version.publish", resource_type="rag_version",
+        resource_id=version.id, outcome="SUCCESS", change_summary=f"replaced={previous_id or 'none'}",
+    ))
+    db.commit()
+    return {"document": _document(document), "version": _version(version)}
