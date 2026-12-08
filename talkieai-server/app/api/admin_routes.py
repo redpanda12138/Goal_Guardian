@@ -1,20 +1,38 @@
 """Administrator operations; ordinary user records are never exposed here."""
 
 import datetime
+import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from passlib.context import CryptContext
 from pydantic import BaseModel, constr
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.admin_auth import require_admin
+from app.core import auth
 from app.db import get_db
 from app.db.account_entities import AccountEntity
 from app.db.sys_entities import AdminAuditEntity, FeedbackEntity
 
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+class AdminLogin(BaseModel):
+    username: str
+    password: str
+
+
+class AdminCreate(BaseModel):
+    username: constr(min_length=1, max_length=80)
+    password: constr(min_length=12)
+
+
+class PasswordReset(BaseModel):
+    password: constr(min_length=12)
 
 
 class FeedbackUpdate(BaseModel):
@@ -36,9 +54,118 @@ def _feedback(item: FeedbackEntity) -> dict:
     }
 
 
+def _admin(item: AccountEntity) -> dict:
+    return {
+        "id": item.id, "username": item.username, "status": item.status,
+        "disabled_at": item.admin_disabled_at, "created_at": item.create_time,
+    }
+
+
+@router.post("/login")
+def admin_login(credentials: AdminLogin, db: Session = Depends(get_db)):
+    account = db.query(AccountEntity).filter_by(username=credentials.username).first()
+    if (account is None or not account.password
+            or not password_context.verify(credentials.password, account.password)
+            or account.access_role != "ADMIN" or account.status != "ACTIVE"
+            or account.admin_disabled_at is not None):
+        raise HTTPException(status_code=401, detail="Invalid administrator credentials")
+    db.add(AdminAuditEntity(
+        actor_id=account.id, action="admin.login", resource_type="admin",
+        resource_id=account.id, outcome="SUCCESS",
+    ))
+    db.commit()
+    return {"token": auth.init_token(account.username, account.id), "admin": _admin(account)}
+
+
 @router.get("/me")
 def admin_me(account: AccountEntity = Depends(require_admin)):
     return {"id": account.id, "username": account.username, "role": "ADMIN"}
+
+
+@router.get("/admins")
+def list_admins(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    _account: AccountEntity = Depends(require_admin),
+):
+    query = db.query(AccountEntity).filter(AccountEntity.access_role == "ADMIN")
+    rows = (query.order_by(AccountEntity.create_time.desc(), AccountEntity.id.desc())
+            .offset((page - 1) * page_size).limit(page_size).all())
+    return {"total": query.count(), "items": [_admin(item) for item in rows]}
+
+
+@router.post("/admins", status_code=201)
+def create_admin(
+    request: AdminCreate,
+    db: Session = Depends(get_db),
+    account: AccountEntity = Depends(require_admin),
+):
+    username = request.username.strip()
+    if not username or db.query(AccountEntity.id).filter_by(username=username).first():
+        raise HTTPException(status_code=409, detail="Username unavailable")
+    item = AccountEntity(
+        id=f"admin_{uuid.uuid4().hex}", username=username,
+        password=password_context.hash(request.password),
+        access_role="ADMIN", status="ACTIVE",
+    )
+    db.add(item)
+    db.add(AdminAuditEntity(
+        actor_id=account.id, action="admin.create", resource_type="admin",
+        resource_id=item.id, outcome="SUCCESS", change_summary="created",
+    ))
+    db.commit()
+    db.refresh(item)
+    return _admin(item)
+
+
+@router.patch("/admins/{admin_id}/status")
+def disable_admin(
+    admin_id: str,
+    db: Session = Depends(get_db),
+    account: AccountEntity = Depends(require_admin),
+):
+    if admin_id == account.id:
+        raise HTTPException(status_code=409, detail="Cannot disable your own account")
+    item = db.query(AccountEntity).filter_by(id=admin_id, access_role="ADMIN").with_for_update().first()
+    if item is None:
+        raise HTTPException(status_code=404, detail="Administrator not found")
+    if item.admin_disabled_at is not None:
+        return _admin(item)
+    active = db.query(AccountEntity).filter(
+        AccountEntity.access_role == "ADMIN",
+        AccountEntity.status == "ACTIVE",
+        AccountEntity.admin_disabled_at.is_(None),
+    ).with_for_update().all()
+    if len(active) <= 1:
+        raise HTTPException(status_code=409, detail="Cannot disable the last active administrator")
+    item.admin_disabled_at = datetime.datetime.now()
+    db.add(AdminAuditEntity(
+        actor_id=account.id, action="admin.disable", resource_type="admin",
+        resource_id=item.id, outcome="SUCCESS", change_summary="disabled",
+    ))
+    db.commit()
+    db.refresh(item)
+    return _admin(item)
+
+
+@router.post("/admins/{admin_id}/reset-password")
+def reset_admin_password(
+    admin_id: str,
+    request: PasswordReset,
+    db: Session = Depends(get_db),
+    account: AccountEntity = Depends(require_admin),
+):
+    item = db.query(AccountEntity).filter_by(id=admin_id, access_role="ADMIN").with_for_update().first()
+    if item is None:
+        raise HTTPException(status_code=404, detail="Administrator not found")
+    item.password = password_context.hash(request.password)
+    db.add(AdminAuditEntity(
+        actor_id=account.id, action="admin.reset_password", resource_type="admin",
+        resource_id=item.id, outcome="SUCCESS", change_summary="password reset",
+    ))
+    db.commit()
+    return {"id": item.id, "password_reset": True}
 
 
 @router.get("/overview")

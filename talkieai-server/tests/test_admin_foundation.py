@@ -114,3 +114,46 @@ def test_additive_migration_preserves_existing_records(monkeypatch):
         assert connection.execute(text("SELECT status, content FROM sys_feedback WHERE id=1")).one() == ("PENDING", "original")
         assert inspect(connection).has_table("admin_audit_log")
     engine.dispose()
+
+
+def test_admin_account_lifecycle_is_audited(admin_client):
+    client, principal, engine = admin_client
+    principal["id"] = "admin"
+    created = client.post("/api/v1/admin/admins", json={
+        "username": "second", "password": "long-secret-123"
+    })
+    assert created.status_code == 201, created.text
+    admin_id = created.json()["id"]
+    assert len(client.get("/api/v1/admin/admins").json()["items"]) == 3
+    assert client.patch("/api/v1/admin/admins/admin/status").status_code == 409
+    assert client.post(f"/api/v1/admin/admins/{admin_id}/reset-password", json={
+        "password": "replacement-123"
+    }).status_code == 200
+    assert client.patch(f"/api/v1/admin/admins/{admin_id}/status").status_code == 200
+    assert client.get("/api/v1/admin/audit").json()["total"] == 3
+    with Session(engine) as db:
+        second = db.get(AccountEntity, admin_id)
+        assert second.admin_disabled_at is not None
+        assert second.password != "replacement-123"
+
+
+def test_admin_login_rejects_user_and_disabled_account(admin_client):
+    from app.api.admin_routes import password_context
+
+    client, principal, engine = admin_client
+    with Session(engine) as db:
+        for account_id in ("admin", "user", "disabled"):
+            db.get(AccountEntity, account_id).password = password_context.hash("long-secret-123")
+        db.commit()
+    for username in ("user", "disabled"):
+        assert client.post("/api/v1/admin/login", json={
+            "username": username, "password": "long-secret-123"
+        }).status_code == 401
+    result = client.post("/api/v1/admin/login", json={
+        "username": "admin", "password": "long-secret-123"
+    })
+    assert result.status_code == 200, result.text
+    assert result.json()["token"]
+    assert "password" not in result.json()["admin"]
+    principal["id"] = "admin"
+    assert client.get("/api/v1/admin/audit").json()["items"][0]["action"] == "admin.login"
