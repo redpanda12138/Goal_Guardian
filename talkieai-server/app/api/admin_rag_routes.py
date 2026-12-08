@@ -321,6 +321,23 @@ def get_index_job(
     return _job(job)
 
 
+@router.get("/jobs")
+def list_index_jobs(
+    page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
+    status: Optional[str] = Query(None),
+    db: Session = Depends(get_db), _admin: AccountEntity = Depends(require_admin),
+):
+    allowed = {"QUEUED", "RUNNING", "SUCCEEDED", "FAILED"}
+    if status is not None and status not in allowed:
+        raise HTTPException(status_code=422, detail="Invalid job status")
+    query = db.query(RagIngestionJobEntity)
+    if status is not None:
+        query = query.filter(RagIngestionJobEntity.status == status)
+    rows = (query.order_by(RagIngestionJobEntity.created_at.desc(), RagIngestionJobEntity.id.desc())
+            .offset((page - 1) * page_size).limit(page_size).all())
+    return {"total": query.count(), "items": [_job(row) for row in rows]}
+
+
 @router.post("/versions/{version_id}/publish")
 def publish_version(
     version_id: str, db: Session = Depends(get_db),

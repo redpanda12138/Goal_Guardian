@@ -3,7 +3,7 @@
 from sqlalchemy.orm import Session
 
 from tests.test_admin_rag_drafts import rag_client
-from app.db.rag_entities import RagDocumentEntity, RagDocumentVersionEntity
+from app.db.rag_entities import RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity
 from app.db.sys_entities import AdminAuditEntity
 from app.api import admin_rag_routes
 from app.services.mas.published_knowledge_retrieval import retrieve_published
@@ -130,3 +130,31 @@ def test_archived_draft_cannot_be_edited_or_approved(rag_client):
     assert client.patch(path + "/chunks/" + chunk_id, json={"excluded": True}).status_code == 409
     principal["id"] = "reviewer"
     assert client.post(path + "/versions/" + version_id + "/approve", json={}).status_code == 409
+
+
+def test_index_job_history_is_private_filterable_and_paginated(rag_client):
+    client, principal, engine = rag_client
+    path = "/api/v1/admin/rag"
+    assert client.get(path + "/jobs").status_code == 403
+    principal["id"] = "author"
+    version_ids = []
+    for title in ("Walking", "Running"):
+        created = client.post(path + "/documents", json={
+            "title": title, "language": "en", "publisher": "Clinic",
+            "markdown_content": f"# {title}\n\nReview progress weekly.",
+        }).json()
+        version_ids.append(created["version"]["id"])
+    with Session(engine) as db:
+        db.add_all([
+            RagIngestionJobEntity(id="job_1", version_id=version_ids[0], requested_by="author", status="FAILED"),
+            RagIngestionJobEntity(id="job_2", version_id=version_ids[1], requested_by="author", status="SUCCEEDED"),
+        ])
+        db.commit()
+    response = client.get(path + "/jobs?page=1&page_size=1")
+    assert response.status_code == 200
+    assert response.json()["total"] == 2
+    assert len(response.json()["items"]) == 1
+    filtered = client.get(path + "/jobs?status=FAILED").json()
+    assert filtered["total"] == 1
+    assert filtered["items"][0]["id"] == "job_1"
+    assert client.get(path + "/jobs?status=unknown").status_code == 422
