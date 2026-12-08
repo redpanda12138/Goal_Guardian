@@ -150,6 +150,20 @@ services:
     networks:
       - app-network
 
+  admin:
+    build:
+      context: ./talkieai-admin
+      dockerfile: Dockerfile
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_HOST_BIND:-127.0.0.1}:${ADMIN_HOST_PORT:-8099}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app-network
+
   sca:
     build:
       context: ./talkieai-server/mas/SCA
