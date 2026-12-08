@@ -2,18 +2,19 @@
 
 import datetime
 import hashlib
+import math
 import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, constr
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.core.admin_auth import require_admin
 from app.db import get_db
 from app.db.account_entities import AccountEntity
-from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity
+from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity, RagRuntimeConfigEntity
 from app.db.sys_entities import AdminAuditEntity
 from app.services.mas.markdown_chunks import split_markdown
 from app.services.mas.published_knowledge_retrieval import retrieve_published
@@ -46,6 +47,40 @@ class Approval(BaseModel):
 class RetrievalTest(BaseModel):
     query: constr(min_length=1, max_length=1000)
     top_k: int = 3
+
+
+class RuntimeSettings(BaseModel):
+    lexical_candidates: int
+    vector_candidates: int
+    lexical_weight: float
+    vector_weight: float
+    minimum_similarity: float
+    rrf_constant: int
+
+
+DEFAULT_SETTINGS = {
+    "lexical_candidates": 20, "vector_candidates": 20,
+    "lexical_weight": 0.5, "vector_weight": 0.5,
+    "minimum_similarity": 0.3, "rrf_constant": 60,
+}
+
+
+def _settings(row: Optional[RagRuntimeConfigEntity]) -> dict:
+    return {key: getattr(row, key) if row is not None else value
+            for key, value in DEFAULT_SETTINGS.items()}
+
+
+def _validate_settings(values: dict) -> None:
+    if (not 1 <= values["lexical_candidates"] <= 20 or
+            not 1 <= values["vector_candidates"] <= 20 or
+            not 1 <= values["rrf_constant"] <= 1000):
+        raise HTTPException(status_code=422, detail="Candidate limits or RRF constant are invalid")
+    weights = (values["lexical_weight"], values["vector_weight"])
+    if (any(not math.isfinite(weight) or weight < 0 or weight > 1 for weight in weights)
+            or not math.isclose(sum(weights), 1.0, abs_tol=1e-9)
+            or not math.isfinite(values["minimum_similarity"])
+            or not 0 <= values["minimum_similarity"] <= 1):
+        raise HTTPException(status_code=422, detail="Weights or similarity threshold are invalid")
 
 
 def _hash(text: str) -> str:
@@ -384,3 +419,45 @@ def test_retrieval(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"items": items}
+
+
+@router.get("/settings")
+def get_settings(
+    db: Session = Depends(get_db), _admin: AccountEntity = Depends(require_admin),
+):
+    return _settings(db.get(RagRuntimeConfigEntity, 1))
+
+
+@router.patch("/settings")
+def update_settings(
+    request: RuntimeSettings, db: Session = Depends(get_db),
+    admin: AccountEntity = Depends(require_admin),
+):
+    values = request.dict()
+    _validate_settings(values)
+    if db.bind is not None and db.bind.dialect.name == "postgresql":
+        # Lock the singleton key even before the first row exists.
+        db.execute(text("SELECT pg_advisory_xact_lock(684197)"))
+    row = db.query(RagRuntimeConfigEntity).filter_by(id=1).with_for_update().first()
+    before = _settings(row)
+    if row is None:
+        row = RagRuntimeConfigEntity(id=1)
+        db.add(row)
+    for key, value in values.items():
+        setattr(row, key, value)
+    row.updated_at = datetime.datetime.now()
+    if values != before:
+        db.add(AdminAuditEntity(
+            actor_id=admin.id, action="rag.settings.update", resource_type="rag_runtime_config",
+            resource_id="1", outcome="SUCCESS",
+            change_summary=",".join(key for key in values if values[key] != before[key]),
+        ))
+    db.commit()
+    return _settings(row)
+
+
+@router.post("/settings/reset")
+def reset_settings(
+    db: Session = Depends(get_db), admin: AccountEntity = Depends(require_admin),
+):
+    return update_settings(RuntimeSettings(**DEFAULT_SETTINGS), db, admin)

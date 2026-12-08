@@ -2,7 +2,7 @@
 
 import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 
 from app.db import Base
 
@@ -63,3 +63,16 @@ class RagIngestionJobEntity(Base):
     created_at = Column(DateTime, default=datetime.datetime.now, nullable=False)
     started_at = Column(DateTime, nullable=True)
     finished_at = Column(DateTime, nullable=True)
+
+
+class RagRuntimeConfigEntity(Base):
+    __tablename__ = "rag_runtime_config"
+
+    id = Column(Integer, primary_key=True)
+    lexical_candidates = Column(Integer, nullable=False, default=20)
+    vector_candidates = Column(Integer, nullable=False, default=20)
+    lexical_weight = Column(Float, nullable=False, default=0.5)
+    vector_weight = Column(Float, nullable=False, default=0.5)
+    minimum_similarity = Column(Float, nullable=False, default=0.3)
+    rrf_constant = Column(Integer, nullable=False, default=60)
+    updated_at = Column(DateTime, default=datetime.datetime.now, nullable=False)

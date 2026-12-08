@@ -1,6 +1,7 @@
 """Publication changes the live pointer only after independent review and staging."""
 
 from sqlalchemy.orm import Session
+from sqlalchemy import create_engine
 
 from tests.test_admin_rag_drafts import rag_client
 from app.db.rag_entities import RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity
@@ -158,3 +159,36 @@ def test_index_job_history_is_private_filterable_and_paginated(rag_client):
     assert filtered["total"] == 1
     assert filtered["items"][0]["id"] == "job_1"
     assert client.get(path + "/jobs?status=unknown").status_code == 422
+
+
+def test_rag_settings_are_private_validated_persisted_and_audited(rag_client):
+    client, principal, engine = rag_client
+    path = "/api/v1/admin/rag/settings"
+    assert client.get(path).status_code == 403
+    principal["id"] = "author"
+    defaults = client.get(path).json()
+    assert defaults["rrf_constant"] == 60
+    updated = dict(defaults, lexical_weight=0.7, vector_weight=0.3,
+                   minimum_similarity=0.4, lexical_candidates=10)
+    assert client.patch(path, json=updated).status_code == 200
+    assert client.get(path).json() == updated
+    assert client.patch(path, json=dict(updated, vector_weight=0.5)).status_code == 422
+    assert client.patch(path, json=dict(updated, minimum_similarity=1.1)).status_code == 422
+    assert client.patch(path, json=dict(updated, lexical_candidates=21)).status_code == 422
+    assert client.post(path + "/reset").json() == defaults
+    with Session(engine) as db:
+        assert db.query(AdminAuditEntity).filter_by(action="rag.settings.update").count() == 2
+
+
+def test_rag_migration_seeds_settings_without_overwriting_changes(monkeypatch):
+    from scripts import migrate_rag_documents
+    engine = create_engine("sqlite:///:memory:")
+    monkeypatch.setattr(migrate_rag_documents, "engine", engine)
+    migrate_rag_documents.migrate()
+    with engine.begin() as connection:
+        assert connection.exec_driver_sql("SELECT lexical_weight FROM rag_runtime_config WHERE id=1").scalar() == 0.5
+        connection.exec_driver_sql("UPDATE rag_runtime_config SET lexical_weight=0.7 WHERE id=1")
+    migrate_rag_documents.migrate()
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql("SELECT lexical_weight FROM rag_runtime_config WHERE id=1").scalar() == 0.7
+    engine.dispose()
