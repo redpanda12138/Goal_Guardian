@@ -113,9 +113,12 @@ def _add_version(db: Session, document_id: str, number: int, markdown: str, acto
 @router.get("/documents")
 def list_documents(
     page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
+    archived: bool = Query(False),
     db: Session = Depends(get_db), _admin: AccountEntity = Depends(require_admin),
 ):
-    query = db.query(RagDocumentEntity).filter(RagDocumentEntity.archived_at.is_(None))
+    archived_filter = (RagDocumentEntity.archived_at.is_not(None) if archived
+                       else RagDocumentEntity.archived_at.is_(None))
+    query = db.query(RagDocumentEntity).filter(archived_filter)
     rows = (query.order_by(RagDocumentEntity.created_at.desc(), RagDocumentEntity.id.desc())
             .offset((page - 1) * page_size).limit(page_size).all())
     return {"total": query.count(), "items": [_document(row) for row in rows]}
@@ -220,6 +223,9 @@ def update_chunk(
     if chunk is None:
         raise HTTPException(status_code=404, detail="Chunk not found")
     version = db.query(RagDocumentVersionEntity).filter_by(id=chunk.version_id).with_for_update().first()
+    document = db.get(RagDocumentEntity, version.document_id)
+    if document.archived_at is not None:
+        raise HTTPException(status_code=409, detail="Document is archived")
     if version.status != "DRAFT":
         raise HTTPException(status_code=409, detail="Approved chunks are immutable")
     if "content" in request.__fields_set__:
@@ -248,6 +254,9 @@ def approve_version(
     version = db.query(RagDocumentVersionEntity).filter_by(id=version_id).with_for_update().first()
     if version is None:
         raise HTTPException(status_code=404, detail="Version not found")
+    document = db.get(RagDocumentEntity, version.document_id)
+    if document.archived_at is not None:
+        raise HTTPException(status_code=409, detail="Document is archived")
     if version.status != "DRAFT":
         raise HTTPException(status_code=409, detail="Only draft versions can be approved")
     if version.created_by == admin.id:
@@ -277,6 +286,9 @@ def enqueue_index(
     version = db.query(RagDocumentVersionEntity).filter_by(id=version_id).with_for_update().first()
     if version is None:
         raise HTTPException(status_code=404, detail="Version not found")
+    document = db.get(RagDocumentEntity, version.document_id)
+    if document.archived_at is not None:
+        raise HTTPException(status_code=409, detail="Document is archived")
     if version.status not in ("APPROVED", "INDEXING_FAILED"):
         raise HTTPException(status_code=409, detail="Version is not ready for indexing")
     pending = db.query(RagIngestionJobEntity.id).filter(

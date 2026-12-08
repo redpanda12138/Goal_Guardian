@@ -102,6 +102,9 @@ def test_archived_document_immediately_leaves_retrieval_and_remains_auditable(ra
         "markdown_content": "# Walking\n\nNew content.",
     }).status_code == 409
     assert client.get(path + "/documents").json()["total"] == 0
+    archived = client.get(path + "/documents?archived=true").json()
+    assert archived["total"] == 1
+    assert archived["items"][0]["id"] == document_id
     detail = client.get(path + "/documents/" + document_id).json()["document"]
     assert detail["archived_at"] is not None
     with Session(engine) as db:
@@ -110,3 +113,20 @@ def test_archived_document_immediately_leaves_retrieval_and_remains_auditable(ra
         assert retrieve_published(db, "walking", provider_factory=unavailable) == []
         assert db.get(RagDocumentVersionEntity, version_id).status == "PUBLISHED"
         assert db.query(AdminAuditEntity).filter_by(action="rag.document.archive").count() == 1
+
+
+def test_archived_draft_cannot_be_edited_or_approved(rag_client):
+    client, principal, _engine = rag_client
+    path = "/api/v1/admin/rag"
+    principal["id"] = "author"
+    created = client.post(path + "/documents", json={
+        "title": "Walking guide", "language": "en", "publisher": "Clinic",
+        "markdown_content": "# Walking\n\nWalking slowly helps.",
+    }).json()
+    document_id = created["document"]["id"]
+    version_id = created["version"]["id"]
+    chunk_id = client.get(path + "/versions/" + version_id + "/chunks").json()["items"][0]["id"]
+    assert client.post(path + "/documents/" + document_id + "/archive").status_code == 200
+    assert client.patch(path + "/chunks/" + chunk_id, json={"excluded": True}).status_code == 409
+    principal["id"] = "reviewer"
+    assert client.post(path + "/versions/" + version_id + "/approve", json={}).status_code == 409
