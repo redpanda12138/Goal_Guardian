@@ -20,6 +20,7 @@ from app.api.admin_routes import router  # noqa: E402
 from app.core.admin_auth import get_admin_identity  # noqa: E402
 from app.db import Base, get_db  # noqa: E402
 from app.db.account_entities import AccountEntity  # noqa: E402
+from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity  # noqa: E402
 from app.db.sys_entities import AdminAuditEntity, FeedbackEntity  # noqa: E402
 
 
@@ -95,6 +96,44 @@ def test_admin_identity_rejects_query_token():
     with TestClient(app) as client:
         response = client.get("/api/v1/admin/me?x_token_query=secret")
     assert response.status_code == 401
+
+
+def test_overview_counts_only_live_published_knowledge(admin_client):
+    client, principal, engine = admin_client
+    principal["id"] = "admin"
+    with Session(engine) as db:
+        db.add_all([
+            RagDocumentEntity(id="live", title="Live", language="en", publisher="Clinic",
+                              current_version_id="version_live", created_by="admin"),
+            RagDocumentEntity(id="archived", title="Old", language="en", publisher="Clinic",
+                              current_version_id="version_old", created_by="admin",
+                              archived_at=datetime.datetime.now()),
+        ])
+        db.add_all([
+            RagDocumentVersionEntity(id="version_live", document_id="live", version_number=1,
+                                     markdown_content="live", content_sha256="x", status="PUBLISHED",
+                                     created_by="admin"),
+            RagDocumentVersionEntity(id="version_old", document_id="archived", version_number=1,
+                                     markdown_content="old", content_sha256="y", status="PUBLISHED",
+                                     created_by="admin"),
+        ])
+        db.add_all([
+            RagChunkEntity(id="chunk_live", version_id="version_live", position=0,
+                           content="live", content_sha256="x", excluded=False),
+            RagChunkEntity(id="chunk_excluded", version_id="version_live", position=1,
+                           content="excluded", content_sha256="y", excluded=True),
+            RagChunkEntity(id="chunk_old", version_id="version_old", position=0,
+                           content="old", content_sha256="z", excluded=False),
+            RagIngestionJobEntity(id="job_failed", version_id="version_live",
+                                  requested_by="admin", status="FAILED"),
+        ])
+        db.commit()
+    result = client.get("/api/v1/admin/overview")
+    assert result.status_code == 200, result.text
+    data = result.json()
+    assert data["knowledge_versions_by_status"]["PUBLISHED"] == 1
+    assert data["published_chunk_count"] == 1
+    assert data["failed_index_job_count"] == 1
 
 
 def test_additive_migration_preserves_existing_records(monkeypatch):
