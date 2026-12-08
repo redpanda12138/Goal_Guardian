@@ -5,6 +5,7 @@ import os
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -14,7 +15,7 @@ os.environ.setdefault("SQL_ECHO", "false")
 os.environ.setdefault("TOKEN_SECRET", "test-secret")
 os.environ.setdefault("TOKEN_EXPIRE_TIME", "3600")
 
-from app.api.admin_rag_routes import router  # noqa: E402
+from app.api.admin_rag_routes import MAX_MARKDOWN_BYTES, NewDocument, NewVersion, router  # noqa: E402
 from app.core.admin_auth import get_admin_identity  # noqa: E402
 from app.db import Base, get_db  # noqa: E402
 from app.db.account_entities import AccountEntity  # noqa: E402
@@ -54,6 +55,19 @@ def test_markdown_split_preserves_heading_and_limits_size():
     assert len(chunks) > 1
     assert all(0 < len(content) <= 1000 and heading == "Health" for heading, content in chunks)
     assert chunks[0][1][-80:] in chunks[1][1]
+
+
+def test_markdown_upload_limit_is_two_megabytes_of_utf8():
+    content = "a" * MAX_MARKDOWN_BYTES
+    assert NewVersion(markdown_content=content).markdown_content == content
+    for model, fields in (
+        (NewVersion, {}),
+        (NewDocument, {"title": "Guide", "language": "en", "publisher": "Clinic"}),
+    ):
+        with pytest.raises(ValidationError):
+            model(markdown_content=content + "a", **fields)
+        with pytest.raises(ValidationError):
+            model(markdown_content="中" * (MAX_MARKDOWN_BYTES // 3 + 1), **fields)
 
 
 def test_draft_lifecycle_requires_independent_reviewer(rag_client):

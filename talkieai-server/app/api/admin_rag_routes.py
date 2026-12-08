@@ -7,7 +7,7 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, constr
+from pydantic import BaseModel, constr, validator
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
@@ -21,6 +21,13 @@ from app.services.mas.published_knowledge_retrieval import DEFAULT_SETTINGS, ret
 
 
 router = APIRouter(prefix="/admin/rag", tags=["admin-rag"])
+MAX_MARKDOWN_BYTES = 2_000_000
+
+
+def _limit_markdown_bytes(value: str) -> str:
+    if len(value.encode("utf-8")) > MAX_MARKDOWN_BYTES:
+        raise ValueError("Markdown content exceeds 2 MB")
+    return value
 
 
 class NewDocument(BaseModel):
@@ -28,11 +35,13 @@ class NewDocument(BaseModel):
     language: constr(regex="^(en|zh)$")
     publisher: constr(min_length=1, max_length=250)
     source_url: Optional[constr(max_length=1000)] = None
-    markdown_content: constr(min_length=1, max_length=100000)
+    markdown_content: constr(min_length=1, max_length=MAX_MARKDOWN_BYTES)
+    _check_markdown_size = validator("markdown_content", allow_reuse=True)(_limit_markdown_bytes)
 
 
 class NewVersion(BaseModel):
-    markdown_content: constr(min_length=1, max_length=100000)
+    markdown_content: constr(min_length=1, max_length=MAX_MARKDOWN_BYTES)
+    _check_markdown_size = validator("markdown_content", allow_reuse=True)(_limit_markdown_bytes)
 
 
 class ChunkUpdate(BaseModel):
