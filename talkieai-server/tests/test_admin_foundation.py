@@ -20,7 +20,7 @@ from app.api.admin_routes import router  # noqa: E402
 from app.core.admin_auth import get_admin_identity  # noqa: E402
 from app.db import Base, get_db  # noqa: E402
 from app.db.account_entities import AccountEntity  # noqa: E402
-from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity  # noqa: E402
+from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity, RagRetrievalMetricEntity  # noqa: E402
 from app.db.sys_entities import AdminAuditEntity, FeedbackEntity  # noqa: E402
 
 
@@ -126,6 +126,13 @@ def test_overview_counts_only_live_published_knowledge(admin_client):
                            content="old", content_sha256="z", excluded=False),
             RagIngestionJobEntity(id="job_failed", version_id="version_live",
                                   requested_by="admin", status="FAILED"),
+            RagRetrievalMetricEntity(id="recent_hit", duration_ms=10, result_count=1, mode="HYBRID"),
+            RagRetrievalMetricEntity(id="recent_miss", duration_ms=30, result_count=0, mode="NO_MATCH"),
+            RagRetrievalMetricEntity(id="recent_error", duration_ms=100, result_count=0,
+                                     mode="ERROR", error_code="RuntimeError"),
+            RagRetrievalMetricEntity(id="old_miss", duration_ms=200, result_count=0,
+                                     mode="NO_MATCH",
+                                     created_at=datetime.datetime.now() - datetime.timedelta(days=8)),
         ])
         db.commit()
     result = client.get("/api/v1/admin/overview")
@@ -134,6 +141,9 @@ def test_overview_counts_only_live_published_knowledge(admin_client):
     assert data["knowledge_versions_by_status"]["PUBLISHED"] == 1
     assert data["published_chunk_count"] == 1
     assert data["failed_index_job_count"] == 1
+    assert data["retrieval_count_7d"] == 2
+    assert data["no_hit_rate_7d"] == 0.5
+    assert data["retrieval_p95_ms_7d"] == 30
 
 
 def test_additive_migration_preserves_existing_records(monkeypatch):

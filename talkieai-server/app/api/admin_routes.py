@@ -1,6 +1,7 @@
 """Administrator operations; ordinary user records are never exposed here."""
 
 import datetime
+import math
 import time
 import uuid
 from typing import Optional
@@ -16,7 +17,7 @@ from app.core.admin_auth import require_admin
 from app.core import auth
 from app.db import get_db
 from app.db.account_entities import AccountEntity
-from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity
+from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity, RagRetrievalMetricEntity
 from app.db.sys_entities import AdminAuditEntity, FeedbackEntity
 
 
@@ -200,6 +201,11 @@ def overview(
                 RagDocumentEntity.current_version_id == RagDocumentVersionEntity.id,
                 RagDocumentEntity.archived_at.is_(None),
                 RagChunkEntity.excluded.is_(False)).scalar() or 0)
+    retrieval_rows = (db.query(RagRetrievalMetricEntity.duration_ms, RagRetrievalMetricEntity.result_count)
+        .filter(RagRetrievalMetricEntity.created_at >= since,
+                RagRetrievalMetricEntity.error_code.is_(None)).all())
+    durations = sorted(row.duration_ms for row in retrieval_rows)
+    retrieval_count = len(durations)
     return {
         "account_count": db.query(func.count(AccountEntity.id)).scalar() or 0,
         "new_accounts_7d": db.query(func.count(AccountEntity.id))
@@ -209,6 +215,10 @@ def overview(
         "published_chunk_count": published_chunks,
         "failed_index_job_count": (db.query(func.count(RagIngestionJobEntity.id))
                                    .filter(RagIngestionJobEntity.status == "FAILED").scalar() or 0),
+        "retrieval_count_7d": retrieval_count,
+        "no_hit_rate_7d": (sum(row.result_count == 0 for row in retrieval_rows) / retrieval_count
+                            if retrieval_count else 0.0),
+        "retrieval_p95_ms_7d": durations[math.ceil(retrieval_count * 0.95) - 1] if retrieval_count else None,
     }
 
 
