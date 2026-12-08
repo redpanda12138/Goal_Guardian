@@ -1,0 +1,116 @@
+"""Administrator authorization and feedback audit regression tests."""
+
+import os
+import datetime
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy import inspect, text
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+os.environ.setdefault("SQL_ECHO", "false")
+os.environ.setdefault("TOKEN_SECRET", "test-secret")
+os.environ.setdefault("TOKEN_EXPIRE_TIME", "3600")
+
+from app.api.admin_routes import router  # noqa: E402
+from app.core.admin_auth import get_admin_identity  # noqa: E402
+from app.db import Base, get_db  # noqa: E402
+from app.db.account_entities import AccountEntity  # noqa: E402
+from app.db.sys_entities import AdminAuditEntity, FeedbackEntity  # noqa: E402
+
+
+@pytest.fixture
+def admin_client():
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add_all([
+            AccountEntity(id="admin", username="admin", status="ACTIVE", access_role="ADMIN"),
+            AccountEntity(id="user", username="user", status="ACTIVE", access_role="USER"),
+            AccountEntity(id="disabled", username="disabled", status="ACTIVE",
+                          access_role="ADMIN", admin_disabled_at=datetime.datetime.now()),
+            FeedbackEntity(account_id="user", content="Original report", contact="contact"),
+        ])
+        db.commit()
+    app = FastAPI()
+    app.include_router(router, prefix="/api/v1")
+    principal = {"id": "user"}
+
+    def session_override():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = session_override
+    app.dependency_overrides[get_admin_identity] = lambda: principal["id"]
+    with TestClient(app) as client:
+        yield client, principal, engine
+    engine.dispose()
+
+
+def test_admin_routes_reject_user_and_disabled_admin(admin_client):
+    client, principal, _engine = admin_client
+    for path in ("/api/v1/admin/me", "/api/v1/admin/feedback", "/api/v1/admin/audit"):
+        assert client.get(path).status_code == 403
+    principal["id"] = "disabled"
+    assert client.get("/api/v1/admin/me").status_code == 403
+    principal["id"] = "admin"
+    assert client.get("/api/v1/admin/me").json()["role"] == "ADMIN"
+
+
+def test_feedback_update_keeps_original_and_writes_audit(admin_client):
+    client, principal, engine = admin_client
+    principal["id"] = "admin"
+    result = client.patch("/api/v1/admin/feedback/1", json={
+        "status": "RESOLVED", "admin_note": "Reviewed"
+    })
+    assert result.status_code == 200, result.text
+    assert result.json()["status"] == "RESOLVED"
+    assert client.get("/api/v1/admin/feedback?status=RESOLVED").json()["total"] == 1
+    audit = client.get("/api/v1/admin/audit").json()["items"]
+    assert audit[0]["action"] == "feedback.update"
+    assert audit[0]["change_summary"] == "status,admin_note"
+    with Session(engine) as db:
+        item = db.get(FeedbackEntity, 1)
+        assert item.content == "Original report"
+        assert item.account_id == "user"
+        assert db.query(AdminAuditEntity).count() == 1
+
+
+def test_reject_empty_feedback_update(admin_client):
+    client, principal, _engine = admin_client
+    principal["id"] = "admin"
+    assert client.patch("/api/v1/admin/feedback/1", json={}).status_code == 400
+    assert client.patch("/api/v1/admin/feedback/1", json={"status": "INVALID"}).status_code == 422
+
+
+def test_admin_identity_rejects_query_token():
+    app = FastAPI()
+    app.include_router(router, prefix="/api/v1")
+    with TestClient(app) as client:
+        response = client.get("/api/v1/admin/me?x_token_query=secret")
+    assert response.status_code == 401
+
+
+def test_additive_migration_preserves_existing_records(monkeypatch):
+    from scripts import migrate_admin_foundation
+
+    engine = create_engine("sqlite:///:memory:")
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE account (id VARCHAR(80) PRIMARY KEY, status VARCHAR(50))"))
+        connection.execute(text("INSERT INTO account (id, status) VALUES ('existing', 'ACTIVE')"))
+        connection.execute(text("CREATE TABLE sys_feedback (id INTEGER PRIMARY KEY, content TEXT)"))
+        connection.execute(text("INSERT INTO sys_feedback (id, content) VALUES (1, 'original')"))
+    monkeypatch.setattr(migrate_admin_foundation, "engine", engine)
+    migrate_admin_foundation.migrate()
+    migrate_admin_foundation.migrate()
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT access_role FROM account WHERE id='existing'")).scalar() == "USER"
+        assert connection.execute(text("SELECT status, content FROM sys_feedback WHERE id=1")).one() == ("PENDING", "original")
+        assert inspect(connection).has_table("admin_audit_log")
+    engine.dispose()

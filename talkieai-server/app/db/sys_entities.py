@@ -101,6 +101,24 @@ class FeedbackEntity(Base):
     content = Column("content", String(2500), nullable=False)
     contact = Column("contact", String(250), nullable=False)
     create_time = Column("create_time", DateTime, default=datetime.datetime.now)
+    status = Column(String(16), nullable=False, default="PENDING", server_default="PENDING")
+    admin_note = Column(Text, nullable=True)
+    handled_by = Column(String(80), nullable=True)
+    handled_at = Column(DateTime, nullable=True)
+    update_time = Column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+
+
+class AdminAuditEntity(Base):
+    __tablename__ = "admin_audit_log"
+
+    id = Column(Integer, autoincrement=True, primary_key=True)
+    actor_id = Column(String(80), nullable=False)
+    action = Column(String(80), nullable=False)
+    resource_type = Column(String(80), nullable=False)
+    resource_id = Column(String(80), nullable=False)
+    outcome = Column(String(16), nullable=False)
+    change_summary = Column(Text, nullable=True)
+    create_time = Column(DateTime, default=datetime.datetime.now, nullable=False)
 
 
 class SysDictTypeEntity(Base):

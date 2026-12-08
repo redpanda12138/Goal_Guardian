@@ -14,6 +14,8 @@ class AccountEntity(Base):
     client_host = Column(String(50), nullable=True)
     user_agent = Column(String(512), nullable=True)
     status = Column(String(50), default="ACTIVE")
+    access_role = Column(String(16), nullable=False, default="USER", server_default="USER")
+    admin_disabled_at = Column(DateTime, nullable=True)
     create_time = Column("create_time", DateTime, default=datetime.datetime.now)
     update_time = Column("update_time", DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
 
