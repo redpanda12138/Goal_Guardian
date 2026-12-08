@@ -15,6 +15,7 @@ def migrate() -> None:
         "account": {
             "access_role": "VARCHAR(16) NOT NULL DEFAULT 'USER'",
             "admin_disabled_at": "TIMESTAMP NULL",
+            "admin_token_version": "INTEGER NOT NULL DEFAULT 0",
         },
         "sys_feedback": {
             "status": "VARCHAR(16) NOT NULL DEFAULT 'PENDING'",

@@ -16,6 +16,7 @@ class AccountEntity(Base):
     status = Column(String(50), default="ACTIVE")
     access_role = Column(String(16), nullable=False, default="USER", server_default="USER")
     admin_disabled_at = Column(DateTime, nullable=True)
+    admin_token_version = Column(Integer, nullable=False, default=0, server_default="0")
     create_time = Column("create_time", DateTime, default=datetime.datetime.now)
     update_time = Column("update_time", DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
 

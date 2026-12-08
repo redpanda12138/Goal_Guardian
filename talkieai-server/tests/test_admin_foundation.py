@@ -47,7 +47,7 @@ def admin_client():
             yield db
 
     app.dependency_overrides[get_db] = session_override
-    app.dependency_overrides[get_admin_identity] = lambda: principal["id"]
+    app.dependency_overrides[get_admin_identity] = lambda: (principal["id"], 0)
     with TestClient(app) as client:
         yield client, principal, engine
     engine.dispose()
@@ -113,6 +113,7 @@ def test_additive_migration_preserves_existing_records(monkeypatch):
         assert connection.execute(text("SELECT access_role FROM account WHERE id='existing'")).scalar() == "USER"
         assert connection.execute(text("SELECT status, content FROM sys_feedback WHERE id=1")).one() == ("PENDING", "original")
         assert inspect(connection).has_table("admin_audit_log")
+        assert connection.execute(text("SELECT admin_token_version FROM account WHERE id='existing'")).scalar() == 0
     engine.dispose()
 
 
@@ -157,3 +158,31 @@ def test_admin_login_rejects_user_and_disabled_account(admin_client):
     assert "password" not in result.json()["admin"]
     principal["id"] = "admin"
     assert client.get("/api/v1/admin/audit").json()["items"][0]["action"] == "admin.login"
+
+
+def test_password_reset_revokes_existing_admin_token(admin_client):
+    from app.api.admin_routes import password_context
+
+    client, _principal, engine = admin_client
+    with Session(engine) as db:
+        db.get(AccountEntity, "admin").password = password_context.hash("long-secret-123")
+        db.commit()
+    client.app.dependency_overrides.pop(get_admin_identity)
+    login = client.post("/api/v1/admin/login", json={
+        "username": "admin", "password": "long-secret-123"
+    })
+    assert login.status_code == 200, login.text
+    old_header = {"X-Token": login.json()["token"]}
+    assert client.get("/api/v1/admin/me", headers=old_header).status_code == 200
+    reset = client.post("/api/v1/admin/admins/admin/reset-password", headers=old_header,
+                        json={"password": "replacement-123"})
+    assert reset.status_code == 200, reset.text
+    assert client.get("/api/v1/admin/me", headers=old_header).status_code == 401
+    assert client.post("/api/v1/admin/login", json={
+        "username": "admin", "password": "long-secret-123"
+    }).status_code == 401
+    new_login = client.post("/api/v1/admin/login", json={
+        "username": "admin", "password": "replacement-123"
+    })
+    assert new_login.status_code == 200
+    assert client.get("/api/v1/admin/me", headers={"X-Token": new_login.json()["token"]}).status_code == 200

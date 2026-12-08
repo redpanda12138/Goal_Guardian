@@ -1,11 +1,13 @@
 """Administrator operations; ordinary user records are never exposed here."""
 
 import datetime
+import time
 import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from passlib.context import CryptContext
+import jwt
 from pydantic import BaseModel, constr
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -74,7 +76,11 @@ def admin_login(credentials: AdminLogin, db: Session = Depends(get_db)):
         resource_id=account.id, outcome="SUCCESS",
     ))
     db.commit()
-    return {"token": auth.init_token(account.username, account.id), "admin": _admin(account)}
+    token = jwt.encode({
+        "sub": account.id, "iat": int(time.time()), "name": account.username,
+        "admin_version": account.admin_token_version,
+    }, auth.token_secret, algorithm=auth.algorithm)
+    return {"token": token, "admin": _admin(account)}
 
 
 @router.get("/me")
@@ -160,6 +166,7 @@ def reset_admin_password(
     if item is None:
         raise HTTPException(status_code=404, detail="Administrator not found")
     item.password = password_context.hash(request.password)
+    item.admin_token_version += 1
     db.add(AdminAuditEntity(
         actor_id=account.id, action="admin.reset_password", resource_type="admin",
         resource_id=item.id, outcome="SUCCESS", change_summary="password reset",
