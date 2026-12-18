@@ -11,8 +11,8 @@ type Settings = { lexical_candidates: number; vector_candidates: number; lexical
 const props = defineProps<{ language: 'zh' | 'en'; adminId: string }>()
 const maxMarkdownBytes = 2_000_000
 const words = {
-  zh: { add: '导入 Markdown', title: '标题', publisher: '来源或发布机构', language: '语言', source: '来源 URL（选填）', markdown: 'Markdown 原文', upload: '导入', cancel: '取消', document: '资料', version: '版本', draft: '草稿', approved: '已审核', author: '录入人', reviewer: '审核人', chunks: '内容分块', exclude: '排除', include: '纳入', edit: '编辑', save: '保存', approve: '审核通过', note: '审核说明（选填）', newVersion: '新建版本', empty: '暂无资料', back: '返回列表', noContent: '请填写 Markdown 内容或选择 .md 文件。', file: '选择 .md 文件', pending: '待审核', approveHint: '审核须由另一名管理员完成。', unpublished: '只有审核、索引并发布后的内容会进入正式检索。', loading: '加载中…', index: '开始索引', retryIndex: '重试索引', refreshJob: '刷新任务', publish: '发布此版本', job: '索引任务', current: '当前发布版本', retrieval: '检索测试', query: '输入要测试的问题', search: '测试检索', noResults: '没有匹配的已发布内容', archived: '已归档资料', active: '当前资料', archive: '归档资料', archiveConfirm: '归档后此资料将立即退出正式检索。确定归档？', archivedState: '已归档', jobHistory: '索引任务记录', hideJobs: '收起任务记录', jobError: '错误', refresh: '刷新', settings: '检索参数', lexicalCandidates: '词法候选数', vectorCandidates: '向量候选数', lexicalWeight: '词法权重', vectorWeight: '向量权重', minimumSimilarity: '最低相似度', rrfConstant: 'RRF 常量', reset: '恢复默认值', resetConfirm: '恢复默认检索参数会立即影响后续检索。确定继续？' },
-  en: { add: 'Import Markdown', title: 'Title', publisher: 'Source or publisher', language: 'Language', source: 'Source URL (optional)', markdown: 'Markdown source', upload: 'Import', cancel: 'Cancel', document: 'Document', version: 'Version', draft: 'Draft', approved: 'Approved', author: 'Author', reviewer: 'Reviewer', chunks: 'Content chunks', exclude: 'Exclude', include: 'Include', edit: 'Edit', save: 'Save', approve: 'Approve', note: 'Review note (optional)', newVersion: 'New version', empty: 'No documents', back: 'Back to list', noContent: 'Enter Markdown content or choose an .md file.', file: 'Choose .md file', pending: 'Awaiting review', approveHint: 'A different administrator must approve this version.', unpublished: 'Only reviewed, indexed, and published content enters live retrieval.', loading: 'Loading…', index: 'Start indexing', retryIndex: 'Retry indexing', refreshJob: 'Refresh job', publish: 'Publish version', job: 'Indexing job', current: 'Current published version', retrieval: 'Retrieval test', query: 'Enter a question to test', search: 'Test retrieval', noResults: 'No matching published content', archived: 'Archived documents', active: 'Current documents', archive: 'Archive document', archiveConfirm: 'Archiving immediately removes this document from live retrieval. Continue?', archivedState: 'Archived', jobHistory: 'Indexing job history', hideJobs: 'Hide job history', jobError: 'Error', refresh: 'Refresh', settings: 'Retrieval settings', lexicalCandidates: 'Lexical candidates', vectorCandidates: 'Vector candidates', lexicalWeight: 'Lexical weight', vectorWeight: 'Vector weight', minimumSimilarity: 'Minimum similarity', rrfConstant: 'RRF constant', reset: 'Restore defaults', resetConfirm: 'Restoring defaults immediately changes future retrieval. Continue?' },
+  zh: { add: '导入 Markdown', title: '标题', publisher: '来源或发布机构', language: '语言', source: '来源 URL（选填）', markdown: 'Markdown 原文', upload: '导入', cancel: '取消', document: '资料', version: '版本', draft: '草稿', approved: '已审核', author: '录入人', reviewer: '审核人', chunks: '内容分块', exclude: '排除', include: '纳入', edit: '编辑', save: '保存', approve: '审核通过', note: '审核说明（选填）', newVersion: '新建版本', empty: '暂无资料', back: '返回列表', noContent: '请填写 Markdown 内容或选择 .md 文件。', file: '选择 .md 文件', pending: '待审核', approveHint: '审核须由另一名管理员完成。', unpublished: '只有审核、索引并发布后的内容会进入正式检索。', loading: '加载中…', index: '开始索引', retryIndex: '重试索引', refreshJob: '刷新任务', publish: '发布此版本', job: '索引任务', current: '当前发布版本', retrieval: '检索测试', query: '输入要测试的问题', search: '测试检索', noResults: '没有匹配的已发布内容', archived: '已归档资料', active: '当前资料', archive: '归档资料', archiveConfirm: '归档后此资料将立即退出正式检索。确定归档？', archivedState: '已归档', jobHistory: '索引任务记录', hideJobs: '收起任务记录', jobError: '错误', refresh: '刷新', settings: '检索参数', lexicalCandidates: '词法候选数', vectorCandidates: '向量候选数', lexicalWeight: '词法权重', vectorWeight: '向量权重', minimumSimilarity: '最低相似度', rrfConstant: 'RRF 常量', reset: '恢复默认值', resetConfirm: '恢复默认检索参数会立即影响后续检索。确定继续？', previous: '上一页', next: '下一页', total: '共', records: '条' },
+  en: { add: 'Import Markdown', title: 'Title', publisher: 'Source or publisher', language: 'Language', source: 'Source URL (optional)', markdown: 'Markdown source', upload: 'Import', cancel: 'Cancel', document: 'Document', version: 'Version', draft: 'Draft', approved: 'Approved', author: 'Author', reviewer: 'Reviewer', chunks: 'Content chunks', exclude: 'Exclude', include: 'Include', edit: 'Edit', save: 'Save', approve: 'Approve', note: 'Review note (optional)', newVersion: 'New version', empty: 'No documents', back: 'Back to list', noContent: 'Enter Markdown content or choose an .md file.', file: 'Choose .md file', pending: 'Awaiting review', approveHint: 'A different administrator must approve this version.', unpublished: 'Only reviewed, indexed, and published content enters live retrieval.', loading: 'Loading…', index: 'Start indexing', retryIndex: 'Retry indexing', refreshJob: 'Refresh job', publish: 'Publish version', job: 'Indexing job', current: 'Current published version', retrieval: 'Retrieval test', query: 'Enter a question to test', search: 'Test retrieval', noResults: 'No matching published content', archived: 'Archived documents', active: 'Current documents', archive: 'Archive document', archiveConfirm: 'Archiving immediately removes this document from live retrieval. Continue?', archivedState: 'Archived', jobHistory: 'Indexing job history', hideJobs: 'Hide job history', jobError: 'Error', refresh: 'Refresh', settings: 'Retrieval settings', lexicalCandidates: 'Lexical candidates', vectorCandidates: 'Vector candidates', lexicalWeight: 'Lexical weight', vectorWeight: 'Vector weight', minimumSimilarity: 'Minimum similarity', rrfConstant: 'RRF constant', reset: 'Restore defaults', resetConfirm: 'Restoring defaults immediately changes future retrieval. Continue?', previous: 'Previous', next: 'Next', total: 'Total', records: 'records' },
 } as const
 const t = computed(() => words[props.language])
 const jobStatusFilterLabel = computed(() => props.language === 'zh' ? '任务状态' : 'Job status')
@@ -27,6 +27,8 @@ const stateWords = {
 } as const
 function statusLabel(value: string) { return (stateWords[props.language] as Record<string, string>)[value] || value }
 const documents = ref<Page<Document>>({ total: 0, items: [] })
+const documentPage = ref(1)
+const documentPageSize = 20
 const showArchived = ref(false)
 const selected = ref<Document | null>(null)
 const versions = ref<Version[]>([])
@@ -56,13 +58,27 @@ const query = ref('')
 const retrieval = ref<Retrieval[] | null>(null)
 const settings = ref<Settings | null>(null)
 const showSettings = ref(false)
+let latestDocumentLoad = 0
 
 function message(e: unknown) { error.value = e instanceof Error ? e.message : String(e) }
 async function loadDocuments() {
+  const requestId = ++latestDocumentLoad
+  const requestedPage = documentPage.value
+  const requestedArchived = showArchived.value
   loading.value = true; error.value = ''
-  try { documents.value = await api(`/rag/documents?page=1&page_size=100&archived=${showArchived.value}`) }
-  catch (e) { message(e) } finally { loading.value = false }
+  try {
+    const result = await api<Page<Document>>(`/rag/documents?page=${requestedPage}&page_size=${documentPageSize}&archived=${requestedArchived}`)
+    if (requestId !== latestDocumentLoad) return
+    if (!result.items.length && requestedPage > 1 && result.total <= (requestedPage - 1) * documentPageSize) {
+      documentPage.value = Math.max(1, Math.ceil(result.total / documentPageSize))
+      await loadDocuments()
+    } else documents.value = result
+  }
+  catch (e) { if (requestId === latestDocumentLoad) message(e) }
+  finally { if (requestId === latestDocumentLoad) loading.value = false }
 }
+function toggleArchived() { showArchived.value = !showArchived.value; documentPage.value = 1; void loadDocuments() }
+function changeDocumentPage(delta: number) { documentPage.value += delta; void loadDocuments() }
 async function openDocument(item: Document) {
   loading.value = true; error.value = ''; selected.value = item
   try {
@@ -123,7 +139,7 @@ async function submit() {
       } else {
         result = await api<{ document: Document }>('/rag/documents', { method: 'POST', body: JSON.stringify({ title: title.value, publisher: publisher.value, language: docLanguage.value, source_url: sourceUrl.value || null, markdown_content: markdown.value }) })
       }
-      showForm.value = false; await loadDocuments(); await openDocument(result.document)
+      showForm.value = false; documentPage.value = 1; await loadDocuments(); await openDocument(result.document)
     }
   } catch (e) { message(e) } finally { busy.value = false }
 }
@@ -221,7 +237,11 @@ onMounted(loadDocuments)
     <p class="knowledge-hint">{{ t.unpublished }}</p>
     <p v-if="error" class="error banner" role="alert">{{ error }}</p>
     <p v-if="loading">{{ t.loading }}</p>
-    <template v-if="!selected"><div class="toolbar"><button class="primary" @click="openCreate(false)">+ {{ t.add }}</button><button class="secondary" @click="showArchived = !showArchived; loadDocuments()">{{ showArchived ? t.active : t.archived }}</button></div><div class="table-wrap"><table><thead><tr><th>{{ t.title }}</th><th>{{ t.language }}</th><th>{{ t.publisher }}</th><th>{{ t.source }}</th></tr></thead><tbody><tr v-for="item in documents.items" :key="item.id" class="clickable" @click="openDocument(item)"><td><button class="link-button">{{ item.title }}</button></td><td>{{ item.language }}</td><td>{{ item.publisher }}</td><td>{{ item.source_url || '—' }}</td></tr><tr v-if="!documents.items.length"><td colspan="4" class="empty">{{ t.empty }}</td></tr></tbody></table></div></template>
+    <template v-if="!selected">
+      <div class="toolbar"><button class="primary" @click="openCreate(false)">+ {{ t.add }}</button><button class="secondary" :disabled="loading" @click="toggleArchived">{{ showArchived ? t.active : t.archived }}</button></div>
+      <div class="table-wrap"><table><thead><tr><th>{{ t.title }}</th><th>{{ t.language }}</th><th>{{ t.publisher }}</th><th>{{ t.source }}</th></tr></thead><tbody><tr v-for="item in documents.items" :key="item.id" class="clickable" @click="openDocument(item)"><td><button class="link-button">{{ item.title }}</button></td><td>{{ item.language }}</td><td>{{ item.publisher }}</td><td>{{ item.source_url || '—' }}</td></tr><tr v-if="!documents.items.length"><td colspan="4" class="empty">{{ t.empty }}</td></tr></tbody></table></div>
+      <div class="pagination"><span>{{ t.total }} {{ documents.total }} {{ t.records }}</span><div><button class="secondary" :disabled="loading || documentPage <= 1" @click="changeDocumentPage(-1)">{{ t.previous }}</button><span>{{ documentPage }}</span><button class="secondary" :disabled="loading || documentPage * documentPageSize >= documents.total" @click="changeDocumentPage(1)">{{ t.next }}</button></div></div>
+    </template>
     <template v-else><div class="knowledge-head"><button class="secondary" @click="selected = null; activeVersion = null">← {{ t.back }}</button><span v-if="selected.archived_at">{{ t.archivedState }}</span><button v-else class="secondary" :disabled="busy" @click="archiveDocument">{{ t.archive }}</button><button v-if="!selected.archived_at" class="primary" @click="openCreate(true)">+ {{ t.newVersion }}</button></div><h2>{{ selected.title }}</h2><p>{{ selected.publisher }} · {{ selected.language }} <a v-if="selected.source_url" :href="selected.source_url" target="_blank" rel="noopener noreferrer">{{ t.source }}</a></p><div class="version-tabs"><button v-for="item in versions" :key="item.id" :class="{ active: activeVersion?.id === item.id }" @click="openVersion(item)">v{{ item.version_number }} · {{ statusLabel(item.status) }}</button></div><template v-if="activeVersion"><div class="review-strip"><span>{{ t.author }}: {{ activeVersion.created_by }} · {{ t.reviewer }}: {{ activeVersion.reviewed_by || '—' }}</span><span v-if="activeVersion.status === 'DRAFT' && activeVersion.created_by === adminId">{{ t.approveHint }}</span></div><div class="knowledge-section"><h3>{{ t.chunks }} ({{ chunks.length }})</h3><article v-for="chunk in chunks" :key="chunk.id" class="chunk-card" :class="{ excluded: chunk.excluded }"><div class="chunk-meta"><strong>#{{ chunk.position + 1 }} · {{ chunk.heading_path || '—' }}</strong><span>{{ chunk.excluded ? t.exclude : t.include }}</span></div><template v-if="editing?.id === chunk.id"><textarea v-model="editedContent" maxlength="1000" rows="6"></textarea><div class="chunk-actions"><button class="secondary" @click="editing = null">{{ t.cancel }}</button><button class="primary" :disabled="busy" @click="updateChunk(chunk, editedContent, chunk.excluded)">{{ t.save }}</button></div></template><template v-else><p>{{ chunk.content }}</p><div v-if="activeVersion.status === 'DRAFT' && !selected.archived_at" class="chunk-actions"><button class="link-button" @click="editing = chunk; editedContent = chunk.content">{{ t.edit }}</button><button class="link-button" :disabled="busy" @click="updateChunk(chunk, chunk.content, !chunk.excluded)">{{ chunk.excluded ? t.include : t.exclude }}</button></div></template></article></div><div v-if="activeVersion.status === 'DRAFT' && !selected.archived_at && activeVersion.created_by !== adminId" class="approval-box"><label>{{ t.note }}<textarea v-model="reviewNote" maxlength="2000" rows="3"></textarea></label><button class="primary" :disabled="busy || chunks.every(chunk => chunk.excluded)" @click="approve">{{ t.approve }}</button></div></template></template>
     <section v-if="selected && activeVersion && !selected.archived_at" class="approval-box">
       <strong v-if="selected.current_version_id === activeVersion.id">{{ t.current }}</strong>
