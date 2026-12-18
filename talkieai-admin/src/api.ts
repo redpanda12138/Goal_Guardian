@@ -1,16 +1,19 @@
 const tokenKey = 'goalguardian_admin_token'
 const base = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '')
+let sessionGeneration = 0
 
 export const session = {
   get token() { return sessionStorage.getItem(tokenKey) || '' },
-  set token(value: string) { sessionStorage.setItem(tokenKey, value) },
-  clear() { sessionStorage.removeItem(tokenKey) },
+  set token(value: string) { sessionGeneration++; sessionStorage.setItem(tokenKey, value) },
+  clear() { sessionGeneration++; sessionStorage.removeItem(tokenKey) },
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
   if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json')
-  if (session.token) headers.set('X-Token', session.token)
+  const requestGeneration = sessionGeneration
+  const requestToken = session.token
+  if (requestToken) headers.set('X-Token', requestToken)
   let response: Response
   try {
     response = await fetch(`${base}/api/v1/admin${path}`, { ...options, headers })
@@ -18,7 +21,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     throw new Error('Network unavailable / 网络不可用')
   }
   if (response.status === 401 || response.status === 403) {
-    if (path !== '/login') session.clear()
+    if (path !== '/login' && sessionGeneration === requestGeneration) session.clear()
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))

@@ -83,6 +83,33 @@ def test_feedback_update_keeps_original_and_writes_audit(admin_client):
         assert db.query(AdminAuditEntity).count() == 1
 
 
+def test_feedback_search_combines_content_contact_status_and_pagination(admin_client):
+    client, principal, engine = admin_client
+    principal["id"] = "admin"
+    with Session(engine) as db:
+        db.add_all([
+            FeedbackEntity(account_id="user", content="Walking reminder", contact="alice@example.com", status="PENDING"),
+            FeedbackEntity(account_id="user", content="WALKING progress", contact="bob@example.com", status="RESOLVED"),
+            FeedbackEntity(account_id="user", content="Sleep report", contact="user%name@example.com", status="PENDING"),
+        ])
+        db.commit()
+    path = "/api/v1/admin/feedback"
+    first = client.get(path, params={"q": "walking", "page_size": 1})
+    assert first.status_code == 200, first.text
+    assert first.json()["total"] == 2
+    assert len(first.json()["items"]) == 1
+    second = client.get(path, params={"q": "walking", "page": 2, "page_size": 1})
+    assert second.json()["total"] == 2
+    assert second.json()["items"][0]["id"] != first.json()["items"][0]["id"]
+    assert client.get(path, params={"q": "alice@example.com"}).json()["total"] == 1
+    filtered = client.get(path, params={"q": "walking", "status": "PENDING"}).json()
+    assert filtered["total"] == 1
+    assert filtered["items"][0]["content"] == "Walking reminder"
+    assert client.get(path, params={"q": "%"}).json()["total"] == 1
+    assert client.get(path, params={"q": "_"}).json()["total"] == 0
+    assert client.get(path, params={"q": "x" * 101}).status_code == 422
+
+
 def test_reject_empty_feedback_update(admin_client):
     client, principal, _engine = admin_client
     principal["id"] = "admin"

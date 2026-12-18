@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from passlib.context import CryptContext
 import jwt
 from pydantic import BaseModel, constr
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.admin_auth import require_admin
@@ -225,6 +225,7 @@ def overview(
 @router.get("/feedback")
 def list_feedback(
     status: Optional[str] = Query(None, regex="^(PENDING|PROCESSING|RESOLVED)$"),
+    q: Optional[str] = Query(None, max_length=100),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -233,6 +234,13 @@ def list_feedback(
     query = db.query(FeedbackEntity)
     if status:
         query = query.filter(FeedbackEntity.status == status)
+    if q and q.strip():
+        term = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{term}%"
+        query = query.filter(or_(
+            FeedbackEntity.content.ilike(pattern, escape="\\"),
+            FeedbackEntity.contact.ilike(pattern, escape="\\"),
+        ))
     count = query.count()
     rows = (query.order_by(FeedbackEntity.create_time.desc(), FeedbackEntity.id.desc())
             .offset((page - 1) * page_size).limit(page_size).all())
