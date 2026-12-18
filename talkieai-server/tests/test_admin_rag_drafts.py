@@ -70,6 +70,51 @@ def test_markdown_upload_limit_is_two_megabytes_of_utf8():
             model(markdown_content="中" * (MAX_MARKDOWN_BYTES // 3 + 1), **fields)
 
 
+def test_file_upload_preserves_review_and_version_workflow(rag_client):
+    client, principal, engine = rag_client
+    path = "/api/v1/admin/rag/uploads/documents"
+    metadata = {"title": "Walking guide", "language": "en", "publisher": "Clinic"}
+    file = {"file": ("walking.md", b"# Walking\n\nStart slowly.", "text/markdown")}
+    assert client.post(path, data=metadata, files=file).status_code == 403
+
+    principal["id"] = "author"
+    created = client.post(path, data=metadata, files=file)
+    assert created.status_code == 201, created.text
+    document_id = created.json()["document"]["id"]
+    assert created.json()["version"]["markdown_content"] == "# Walking\n\nStart slowly."
+
+    next_path = f"{path}/{document_id}/versions"
+    newer = client.post(next_path, files={
+        "file": ("walking.MD", b"# Walking\n\nContinue gradually.", "text/plain")})
+    assert newer.status_code == 201, newer.text
+    assert newer.json()["version_number"] == 2
+    assert client.post(next_path, files={
+        "file": ("walking.md", b"# Walking\n\nContinue gradually.", "text/plain")}).status_code == 409
+    with Session(engine) as db:
+        assert db.query(RagDocumentEntity).count() == 1
+        assert db.query(RagDocumentVersionEntity).count() == 2
+        assert db.query(AdminAuditEntity).count() == 2
+
+
+@pytest.mark.parametrize("name,content,media_type,status", [
+    ("guide.txt", b"# Walking\n\nStart slowly.", "text/plain", 422),
+    ("guide.md", b"# Walking\n\nStart slowly.", "application/pdf", 415),
+    ("guide.md", b"# Walking\n\n\xff", "text/markdown", 422),
+    ("guide.md", b"# Walking\n\n\x00", "text/markdown", 422),
+    ("guide.md", b"# Walking\n\n" + b"a" * MAX_MARKDOWN_BYTES, "text/markdown", 413),
+], ids=["extension", "media-type", "encoding", "binary", "size"])
+def test_file_upload_rejects_invalid_files_without_persisting(rag_client, name, content, media_type, status):
+    client, principal, engine = rag_client
+    principal["id"] = "author"
+    response = client.post("/api/v1/admin/rag/uploads/documents", data={
+        "title": "Walking guide", "language": "en", "publisher": "Clinic",
+    }, files={"file": (name, content, media_type)})
+    assert response.status_code == status, response.text
+    with Session(engine) as db:
+        assert db.query(RagDocumentEntity).count() == 0
+        assert db.query(AdminAuditEntity).count() == 0
+
+
 def test_draft_lifecycle_requires_independent_reviewer(rag_client):
     client, principal, engine = rag_client
     path = "/api/v1/admin/rag"

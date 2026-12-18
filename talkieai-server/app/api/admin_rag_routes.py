@@ -6,8 +6,8 @@ import math
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, constr, validator
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from pydantic import BaseModel, ValidationError, constr, validator
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
@@ -22,12 +22,31 @@ from app.services.mas.published_knowledge_retrieval import DEFAULT_SETTINGS, ret
 
 router = APIRouter(prefix="/admin/rag", tags=["admin-rag"])
 MAX_MARKDOWN_BYTES = 2_000_000
+MARKDOWN_MEDIA_TYPES = {"text/markdown", "text/plain", "application/octet-stream"}
 
 
 def _limit_markdown_bytes(value: str) -> str:
     if len(value.encode("utf-8")) > MAX_MARKDOWN_BYTES:
         raise ValueError("Markdown content exceeds 2 MB")
     return value
+
+
+async def _read_markdown_file(file: UploadFile) -> str:
+    if not file.filename or not file.filename.lower().endswith(".md"):
+        raise HTTPException(status_code=422, detail="Only .md files are supported")
+    media_type = (file.content_type or "").split(";", 1)[0].strip().lower()
+    if media_type and media_type not in MARKDOWN_MEDIA_TYPES:
+        raise HTTPException(status_code=415, detail="Unsupported Markdown media type")
+    raw = await file.read(MAX_MARKDOWN_BYTES + 1)
+    if len(raw) > MAX_MARKDOWN_BYTES:
+        raise HTTPException(status_code=413, detail="Markdown content exceeds 2 MB")
+    try:
+        markdown = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise HTTPException(status_code=422, detail="Markdown must be valid UTF-8") from exc
+    if "\x00" in markdown:
+        raise HTTPException(status_code=422, detail="Markdown must be plain text")
+    return markdown
 
 
 class NewDocument(BaseModel):
@@ -183,6 +202,23 @@ def create_document(
     return {"document": _document(document), "version": _version(version)}
 
 
+@router.post("/uploads/documents", status_code=201)
+async def upload_document(
+    title: str = Form(...), language: str = Form(...), publisher: str = Form(...),
+    source_url: Optional[str] = Form(None), file: UploadFile = File(...),
+    db: Session = Depends(get_db), admin: AccountEntity = Depends(require_admin),
+):
+    markdown = await _read_markdown_file(file)
+    try:
+        request = NewDocument(
+            title=title, language=language, publisher=publisher,
+            source_url=source_url, markdown_content=markdown,
+        )
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail="Invalid document metadata or Markdown") from exc
+    return create_document(request, db, admin)
+
+
 @router.get("/documents/{document_id}")
 def get_document(
     document_id: str, db: Session = Depends(get_db),
@@ -239,6 +275,19 @@ def create_version(
     ))
     db.commit()
     return _version(version)
+
+
+@router.post("/uploads/documents/{document_id}/versions", status_code=201)
+async def upload_version(
+    document_id: str, file: UploadFile = File(...),
+    db: Session = Depends(get_db), admin: AccountEntity = Depends(require_admin),
+):
+    markdown = await _read_markdown_file(file)
+    try:
+        request = NewVersion(markdown_content=markdown)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail="Invalid Markdown") from exc
+    return create_version(document_id, request, db, admin)
 
 
 @router.get("/versions/{version_id}/chunks")
