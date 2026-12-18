@@ -39,6 +39,8 @@ const publisher = ref('')
 const docLanguage = ref('en')
 const sourceUrl = ref('')
 const markdown = ref('')
+const uploadFile = ref<File | null>(null)
+const fileInput = ref<HTMLInputElement | null>(null)
 const reviewNote = ref('')
 const editing = ref<Chunk | null>(null)
 const editedContent = ref('')
@@ -76,17 +78,22 @@ async function openVersion(version: Version) {
     activeVersion.value = result.version; chunks.value = result.items
   } catch (e) { message(e) } finally { loading.value = false }
 }
-function openCreate(isVersion: boolean) { versionMode.value = isVersion; markdown.value = ''; error.value = ''; showForm.value = true }
+function openCreate(isVersion: boolean) { versionMode.value = isVersion; markdown.value = ''; uploadFile.value = null; error.value = ''; showForm.value = true }
+function editMarkdown() { uploadFile.value = null; if (fileInput.value) fileInput.value.value = '' }
 async function readFile(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
   if (!file) return
   markdown.value = ''
-  if (!file.name.toLowerCase().endsWith('.md') || file.size > maxMarkdownBytes) { error.value = props.language === 'zh' ? '只支持不超过 2 MB 的 .md 文件' : 'Only .md files up to 2 MB are supported'; return }
+  uploadFile.value = null
+  if (!file.name.toLowerCase().endsWith('.md') || file.size > maxMarkdownBytes) { error.value = props.language === 'zh' ? '只支持不超过 2 MB 的 .md 文件' : 'Only .md files up to 2 MB are supported'; input.value = ''; return }
   try {
     markdown.value = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+    uploadFile.value = file
     error.value = ''
   } catch {
     error.value = props.language === 'zh' ? '文件必须使用有效的 UTF-8 编码' : 'The file must contain valid UTF-8 text'
+    input.value = ''
   }
 }
 async function submit() {
@@ -94,11 +101,28 @@ async function submit() {
   if (new TextEncoder().encode(markdown.value).length > maxMarkdownBytes) { error.value = props.language === 'zh' ? 'Markdown 内容不能超过 2 MB' : 'Markdown content must not exceed 2 MB'; return }
   busy.value = true; error.value = ''
   try {
-    if (versionMode && selected.value) {
-      await api(`/rag/documents/${selected.value.id}/versions`, { method: 'POST', body: JSON.stringify({ markdown_content: markdown.value }) })
+    if (versionMode.value && selected.value) {
+      if (uploadFile.value) {
+        const data = new FormData()
+        data.append('file', uploadFile.value)
+        await api(`/rag/uploads/documents/${selected.value.id}/versions`, { method: 'POST', body: data })
+      } else {
+        await api(`/rag/documents/${selected.value.id}/versions`, { method: 'POST', body: JSON.stringify({ markdown_content: markdown.value }) })
+      }
       showForm.value = false; await openDocument(selected.value)
     } else {
-      const result = await api<{ document: Document }>('/rag/documents', { method: 'POST', body: JSON.stringify({ title: title.value, publisher: publisher.value, language: docLanguage.value, source_url: sourceUrl.value || null, markdown_content: markdown.value }) })
+      let result: { document: Document }
+      if (uploadFile.value) {
+        const data = new FormData()
+        data.append('title', title.value)
+        data.append('publisher', publisher.value)
+        data.append('language', docLanguage.value)
+        if (sourceUrl.value) data.append('source_url', sourceUrl.value)
+        data.append('file', uploadFile.value)
+        result = await api<{ document: Document }>('/rag/uploads/documents', { method: 'POST', body: data })
+      } else {
+        result = await api<{ document: Document }>('/rag/documents', { method: 'POST', body: JSON.stringify({ title: title.value, publisher: publisher.value, language: docLanguage.value, source_url: sourceUrl.value || null, markdown_content: markdown.value }) })
+      }
       showForm.value = false; await loadDocuments(); await openDocument(result.document)
     }
   } catch (e) { message(e) } finally { busy.value = false }
@@ -210,7 +234,7 @@ onMounted(loadDocuments)
     <section class="approval-box retrieval-test"><h3>{{ t.retrieval }}</h3><form @submit.prevent="testRetrieval"><input v-model="query" :placeholder="t.query" maxlength="1000" required /><button class="primary" :disabled="busy">{{ t.search }}</button></form><p v-if="retrieval && !retrieval.length">{{ t.noResults }}</p><article v-for="item in retrieval || []" :key="item.source_id" class="chunk-card"><strong>{{ item.metadata.title || item.source_id }} · {{ item.metadata.publisher || '—' }}</strong><p>{{ item.content }}</p><small>{{ item.source_id }} · {{ item.metadata.retrieval_mode }}</small></article></section>
     <section class="approval-box retrieval-test"><button class="secondary" @click="toggleSettings">{{ t.settings }}</button><form v-if="showSettings && settings" class="settings-form" @submit.prevent="saveSettings"><label>{{ t.lexicalCandidates }}<input v-model.number="settings.lexical_candidates" type="number" min="1" max="20" required /></label><label>{{ t.vectorCandidates }}<input v-model.number="settings.vector_candidates" type="number" min="1" max="20" required /></label><label>{{ t.lexicalWeight }}<input v-model.number="settings.lexical_weight" type="number" min="0" max="1" step="0.01" required /></label><label>{{ t.vectorWeight }}<input v-model.number="settings.vector_weight" type="number" min="0" max="1" step="0.01" required /></label><label>{{ t.minimumSimilarity }}<input v-model.number="settings.minimum_similarity" type="number" min="0" max="1" step="0.01" required /></label><label>{{ t.rrfConstant }}<input v-model.number="settings.rrf_constant" type="number" min="1" max="1000" required /></label><div class="chunk-actions"><button type="button" class="secondary" :disabled="busy" @click="resetSettings">{{ t.reset }}</button><button class="primary" :disabled="busy">{{ t.save }}</button></div></form></section>
     <section class="approval-box retrieval-test"><button class="secondary" :disabled="busy" @click="toggleJobHistory">{{ showJobs ? t.hideJobs : t.jobHistory }}</button><template v-if="showJobs"><label class="job-filter">{{ jobStatusFilterLabel }} <select v-model="jobStatus" :aria-label="jobStatusFilterLabel" :disabled="busy" @change="jobPage = 1; loadJobHistory()"><option value="">{{ allJobStatusesLabel }}</option><option v-for="status in ['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED']" :key="status" :value="status">{{ statusLabel(status) }}</option></select></label><button class="secondary" :disabled="busy" @click="loadJobHistory">{{ t.refresh }}</button><div class="table-wrap"><table><thead><tr><th>ID</th><th>{{ t.version }}</th><th>{{ t.job }}</th><th>{{ t.jobError }}</th></tr></thead><tbody><tr v-for="item in jobHistory.items" :key="item.id"><td>{{ item.id }}</td><td>{{ item.version_id }}</td><td>{{ statusLabel(item.status) }}</td><td>{{ item.error_code || '—' }}</td></tr><tr v-if="!jobHistory.items.length"><td colspan="4" class="empty">{{ t.empty }}</td></tr></tbody></table></div><div class="chunk-actions"><button class="secondary" :disabled="busy || jobPage <= 1" @click="jobPage--; loadJobHistory()">←</button><span>{{ jobPage }} / {{ Math.max(1, Math.ceil(jobHistory.total / 20)) }}</span><button class="secondary" :disabled="busy || jobPage * 20 >= jobHistory.total" @click="jobPage++; loadJobHistory()">→</button></div></template></section>
-    <div v-if="showForm" class="modal-backdrop" @click.self="showForm = false"><section class="modal" role="dialog" aria-modal="true" :aria-label="versionMode ? t.newVersion : t.add"><h2>{{ versionMode ? t.newVersion : t.add }}</h2><form @submit.prevent="submit"><template v-if="!versionMode"><label>{{ t.title }}<input v-model.trim="title" required maxlength="250" /></label><label>{{ t.publisher }}<input v-model.trim="publisher" required maxlength="250" /></label><label>{{ t.language }}<select v-model="docLanguage"><option value="en">English</option><option value="zh">中文</option></select></label><label>{{ t.source }}<input v-model.trim="sourceUrl" type="url" maxlength="1000" /></label></template><label>{{ t.file }}<input type="file" accept=".md,text/markdown,text/plain" @change="readFile" /></label><label>{{ t.markdown }}<textarea v-model="markdown" required maxlength="2000000" rows="10"></textarea></label><div class="modal-actions"><button type="button" class="secondary" @click="showForm = false">{{ t.cancel }}</button><button class="primary" :disabled="busy">{{ t.upload }}</button></div></form></section></div>
+    <div v-if="showForm" class="modal-backdrop" @click.self="showForm = false"><section class="modal" role="dialog" aria-modal="true" :aria-label="versionMode ? t.newVersion : t.add"><h2>{{ versionMode ? t.newVersion : t.add }}</h2><form @submit.prevent="submit"><template v-if="!versionMode"><label>{{ t.title }}<input v-model.trim="title" required maxlength="250" /></label><label>{{ t.publisher }}<input v-model.trim="publisher" required maxlength="250" /></label><label>{{ t.language }}<select v-model="docLanguage"><option value="en">English</option><option value="zh">中文</option></select></label><label>{{ t.source }}<input v-model.trim="sourceUrl" type="url" maxlength="1000" /></label></template><label>{{ t.file }}<input ref="fileInput" type="file" accept=".md,text/markdown,text/plain" @change="readFile" /></label><label>{{ t.markdown }}<textarea v-model="markdown" @input="editMarkdown" required maxlength="2000000" rows="10"></textarea></label><div class="modal-actions"><button type="button" class="secondary" @click="showForm = false">{{ t.cancel }}</button><button class="primary" :disabled="busy">{{ t.upload }}</button></div></form></section></div>
   </div>
 </template>
 
