@@ -7,7 +7,7 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
-from pydantic import BaseModel, ValidationError, constr, validator
+from pydantic import AnyHttpUrl, BaseModel, ValidationError, constr, parse_obj_as, validator
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
@@ -56,6 +56,20 @@ class NewDocument(BaseModel):
     source_url: Optional[constr(max_length=1000)] = None
     markdown_content: constr(min_length=1, max_length=MAX_MARKDOWN_BYTES)
     _check_markdown_size = validator("markdown_content", allow_reuse=True)(_limit_markdown_bytes)
+
+    @validator("source_url")
+    def _check_source_url(cls, value):
+        if value is None:
+            return None
+        if value != value.strip() or any(ord(char) < 32 for char in value):
+            raise ValueError("Source URL must be an HTTP(S) URL")
+        try:
+            parsed = parse_obj_as(AnyHttpUrl, value)
+        except ValidationError as exc:
+            raise ValueError("Source URL must be a valid HTTP(S) URL") from exc
+        if parsed.user or parsed.password:
+            raise ValueError("Source URL must be an HTTP(S) URL without credentials")
+        return value
 
 
 class NewVersion(BaseModel):

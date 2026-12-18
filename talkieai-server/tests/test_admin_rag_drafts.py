@@ -115,6 +115,33 @@ def test_file_upload_rejects_invalid_files_without_persisting(rag_client, name, 
         assert db.query(AdminAuditEntity).count() == 0
 
 
+def test_document_source_links_require_http_without_embedded_credentials(rag_client):
+    client, principal, engine = rag_client
+    principal["id"] = "author"
+    metadata = {"title": "Walking guide", "language": "en", "publisher": "Clinic"}
+    markdown = "# Walking\n\nStart slowly."
+    for source_url in (
+        "javascript:alert(1)", "data:text/html,unsafe",
+        "https://user:secret@example.com/guide", "https://example.com:invalid/guide",
+        "https://example.com/guide\n", "https://example .com/guide", "https://exa<mple.com/guide",
+    ):
+        json_response = client.post("/api/v1/admin/rag/documents", json={
+            **metadata, "source_url": source_url, "markdown_content": markdown,
+        })
+        assert json_response.status_code == 422, json_response.text
+        upload_response = client.post("/api/v1/admin/rag/uploads/documents", data={
+            **metadata, "source_url": source_url,
+        }, files={"file": ("guide.md", markdown.encode(), "text/markdown")})
+        assert upload_response.status_code == 422, upload_response.text
+    with Session(engine) as db:
+        assert db.query(RagDocumentEntity).count() == 0
+    accepted = client.post("/api/v1/admin/rag/documents", json={
+        **metadata, "source_url": "https://example.com/guide", "markdown_content": markdown,
+    })
+    assert accepted.status_code == 201, accepted.text
+    assert accepted.json()["document"]["source_url"] == "https://example.com/guide"
+
+
 def test_draft_lifecycle_requires_independent_reviewer(rag_client):
     client, principal, engine = rag_client
     path = "/api/v1/admin/rag"
