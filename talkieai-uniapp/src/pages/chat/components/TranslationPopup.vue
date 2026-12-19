@@ -42,6 +42,7 @@
   </uni-popup>
 </template>
 <script setup lang="ts">
+import type { PopupHandle } from "@/models/popup";
 import { ref, computed, getCurrentInstance, onMounted } from "vue";
 import chatService from "@/api/chat";
 import AudioPlayer from "@/components/AudioPlayer.vue";
@@ -49,7 +50,7 @@ import Speech from "./MessageSpeech.vue";
 import LoadingRound from "@/components/LoadingRound.vue";
 
 const $bus: any = getCurrentInstance()?.appContext.config.globalProperties.$bus;
-const translationPopup = ref(null);
+const translationPopup = ref<PopupHandle | null>(null);
 const inputText = ref("");
 const translating = ref(false);
 const translationText = ref("");
@@ -57,9 +58,9 @@ const sessionId = ref("");
 const popupBackgoundColor = ref("");
 
 onMounted(() => {
-  if (process.env.VUE_APP_PLATFORM === "mp-weixin") {
-    popupBackgoundColor.value = "#fff";
-  }
+  // #ifdef MP-WEIXIN
+  popupBackgoundColor.value = "#fff";
+  // #endif
 });
 
 const inputHasText = computed(() => {
@@ -108,7 +109,7 @@ const handleSuccess = (_data: any) => {
 };
 
 const handleClose = () => {
-  translationPopup.value.close();
+  translationPopup.value?.close();
   inputText.value = "";
   translationText.value = "";
   sessionId.value = "";
@@ -116,7 +117,7 @@ const handleClose = () => {
 
 const open = (sessionIdVal: string) => {
   sessionId.value = sessionIdVal;
-  translationPopup.value.open();
+  translationPopup.value?.open();
 };
 
 defineExpose({

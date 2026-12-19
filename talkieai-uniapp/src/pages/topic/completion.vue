@@ -53,6 +53,7 @@
     </view>
 </template>
 <script setup lang="ts">
+import type { TopicCompletion } from "@/models/topic";
 import CommonHeader from "@/components/CommonHeader.vue";
 import LoadingRound from "@/components/LoadingRound.vue";
 import topicRequest from "@/api/topic";
@@ -62,12 +63,12 @@ import { ref } from "vue";
 
 import { onLoad } from "@dcloudio/uni-app";
 
-import type { Message, MessagePage, MessageSession, MessageSettings } from "@/models/chat";
+import type { Message, MessagePage, MessageSession } from "@/models/chat";
 
 const loading = ref(false);
 const messageLoading = ref(false);
-const topicHistory = ref(null);
-const redirectType = ref(null);
+const topicHistory = ref<TopicCompletion | null>(null);
+const redirectType = ref<string | null>(null);
 const messageSession = ref<MessageSession>({
     id: undefined,
     speech_role_name: "",
@@ -82,6 +83,7 @@ onLoad((props) => {
     uni.setNavigationBarTitle({
 		title: 'Talkie'
 	});
+    if (!props?.topicId || !props.sessionId) return;
     if (props.redirectType) {
         redirectType.value = props.redirectType;
     }

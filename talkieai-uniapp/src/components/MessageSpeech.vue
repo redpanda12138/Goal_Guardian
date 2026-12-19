@@ -70,6 +70,7 @@ const emit = defineEmits(['success']);
 const $bus: any = getCurrentInstance()?.appContext.config.globalProperties.$bus;
 const recorder = ref({
   start: false,
+  remainingTime: 0,
   processing: false,
   completed: false,
   voiceFileName: null as string | null,

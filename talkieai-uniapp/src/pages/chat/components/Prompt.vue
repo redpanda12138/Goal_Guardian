@@ -22,19 +22,21 @@ import PromptPopup from './PromptPopup.vue';
 import TranslationPopup from './TranslationPopup.vue';
 
 const latestMessageId = ref<string>(''); // Set the appropriate default value
-const promotPopupRef = ref(null);
-const translationPopupRef = ref(null);
+const promotPopupRef = ref<InstanceType<typeof PromptPopup> | null>(null);
+const translationPopupRef = ref<InstanceType<typeof TranslationPopup> | null>(null);
 
 const props = defineProps<{
     sessionId?: string;
 }>()
 
 const handlePrompt = () => {
-    promotPopupRef.value.open(props.sessionId);
+    if (!props.sessionId) return;
+    promotPopupRef.value?.open(props.sessionId);
 };
 
 const handleTranslate = () => {
-    translationPopupRef.value.open(props.sessionId);
+    if (!props.sessionId) return;
+    translationPopupRef.value?.open(props.sessionId);
 };
 </script>
 <style scoped lang="less">

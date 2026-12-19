@@ -1,7 +1,7 @@
 import { ref, onMounted } from "vue";
 import chatRequest from "@/api/chat";
 // 全局状态，创建在模块作用域下
-const globalUserInfo = ref(1);
+const globalUserInfo = ref<{ teacher_avatar?: string }>({});
 const globalLoading = ref(false);
 
 export function useUserInfo() {

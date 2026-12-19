@@ -51,6 +51,7 @@
         <CoachOverallTrendChart
           title="Completion Rate Trend"
           chart-type="line"
+          :active="active"
           :y-max="100"
           value-suffix="%"
           :points="completionRatePoints"
@@ -59,6 +60,7 @@
         <CoachOverallTrendChart
           title="Plan vs Done Trend"
           chart-type="bar"
+          :active="active"
           :points="planVsDonePoints"
           :has-secondary="true"
           primary-legend="Planned"
@@ -68,6 +70,7 @@
         <CoachOverallTrendChart
           title="Cumulative Progress Trend"
           chart-type="area"
+          :active="active"
           :points="cumulativeProgressPoints"
         />
       </view>
@@ -114,6 +117,7 @@ const props = withDefaults(
   defineProps<{
     review?: OverallReviewPayload | null;
     loading?: boolean;
+    active?: boolean;
     activeWindow: ReviewWindow;
     stale?: boolean;
     lastUpdatedAt?: string;
@@ -121,6 +125,7 @@ const props = withDefaults(
   {
     review: null,
     loading: false,
+    active: true,
     stale: false,
     lastUpdatedAt: "",
   }
@@ -136,15 +141,18 @@ const staleHintText = computed(() => {
   return `Data may be outdated | ${props.lastUpdatedAt}`;
 });
 
-const completionRateTrend = computed(() =>
-  Array.isArray(props.review?.completion_rate_trend) ? props.review?.completion_rate_trend : []
-);
-const planVsDoneTrend = computed(() =>
-  Array.isArray(props.review?.plan_vs_done_trend) ? props.review?.plan_vs_done_trend : []
-);
-const cumulativeProgressTrend = computed(() =>
-  Array.isArray(props.review?.cumulative_progress_trend) ? props.review?.cumulative_progress_trend : []
-);
+const completionRateTrend = computed(() => {
+  const trend = props.review?.completion_rate_trend;
+  return Array.isArray(trend) ? trend : [];
+});
+const planVsDoneTrend = computed(() => {
+  const trend = props.review?.plan_vs_done_trend;
+  return Array.isArray(trend) ? trend : [];
+});
+const cumulativeProgressTrend = computed(() => {
+  const trend = props.review?.cumulative_progress_trend;
+  return Array.isArray(trend) ? trend : [];
+});
 
 const isEmpty = computed(
   () =>

@@ -72,7 +72,7 @@ const props = defineProps<{
 }>();
 
 const grammarAnalysisLoading = ref(false);
-const grammarAnalysisResult = ref(null);
+const grammarAnalysisResult = ref<{ is_correct: boolean; original: string; correct_content: string; error_reason?: string; better?: string } | null>(null);
 const translateBetterContentShow = ref(false);
 
 onMounted(() => {});

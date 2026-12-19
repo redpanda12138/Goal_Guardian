@@ -1,0 +1,8 @@
+{
+  "archive": "output/application-backups/server-evidence_20261129_0310.zip",
+  "sha256": "100b66770979320e49d83b0dd77ffd60c0f2017cd0cefcca5c4cc2e083d475e2",
+  "evidence_files": 143,
+  "verified": true,
+  "storage": "local same-disk archive; not an off-device backup",
+  "dissertation_included": false
+}

@@ -51,7 +51,7 @@ const wordDetailLoading = ref(false);
 const practiceLoading = ref(false);
 const wordDetailAccuracyScore = ref(null);
 const wordPronunciation = ref<Word>();
-const wordDetail = ref(null);
+const wordDetail = ref<{ original: string; phonetic: string; translation: string } | null>(null);
 const sessionId = ref("");
 const practiceFile = ref(null);
 

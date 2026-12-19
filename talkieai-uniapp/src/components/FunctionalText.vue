@@ -77,8 +77,8 @@ const props = defineProps<{
 const translateLoading = ref(false);
 const translateText = ref("");
 const clickAbleWord = ref(false);
-const wordAnalysisPopup = ref(null);
-const audioPlayRef = ref(null);
+const wordAnalysisPopup = ref<InstanceType<typeof WordAnalysisPopup> | null>(null);
+const audioPlayRef = ref<InstanceType<typeof AudioPlayer> | null>(null);
 
 onMounted(() => {});
 
@@ -146,14 +146,14 @@ const handleAnalysis = (word: string) => {
   word = word.replace(reg, "");
   nextTick(() => {
     setTimeout(() => {
-      wordAnalysisPopup.value.open(word);
+      wordAnalysisPopup.value?.open(word);
     }, 100);
   });
 };
 
 const autoPlayAudio = () => {
   nextTick(() => {
-    audioPlayRef.value.autoPlayAudio();
+    audioPlayRef.value?.autoPlayAudio();
   });
 };
 

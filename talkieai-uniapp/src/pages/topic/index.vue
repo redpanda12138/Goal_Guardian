@@ -65,6 +65,7 @@
     </view>
 </template>
 <script setup lang="ts">
+import type { TopicDetail } from "@/models/topic";
 import CommonHeader from "@/components/CommonHeader.vue";
 import LoadingRound from "@/components/LoadingRound.vue";
 import topicRequest from "@/api/topic";
@@ -73,7 +74,7 @@ import { ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 
 const loading = ref(false);
-const topicDetail = ref(null);
+const topicDetail = ref<TopicDetail | null>(null);
 
 
 onLoad((props) => {
@@ -81,7 +82,7 @@ onLoad((props) => {
 		title: 'Talkie'
 	});
 
-    getTopicDetail(props.topicId);
+    if (props?.topicId) getTopicDetail(props.topicId);
 
 });
 
@@ -94,12 +95,14 @@ const getTopicDetail = (topicId: string) => {
 };
 
 const goTopicHistory = () => {
+    if (!topicDetail.value) return;
     uni.navigateTo({
         url: `/pages/topic/history?topicId=${topicDetail.value.id}`
     });
 };
 
 const goTopicPurchase = () => {
+    if (!topicDetail.value) return;
     uni.navigateTo({
         url: `/pages/topic/phrase?topicId=${topicDetail.value.id}`
     });
@@ -109,6 +112,7 @@ const goTopicPurchase = () => {
  * 先生成session信息，再根据session进行跳转
  */
 const goChat = () => {
+    if (!topicDetail.value) return;
     topicRequest.createSession({ topic_id: topicDetail.value.id }).then((res) => {
         console.log(res.data.id)
         uni.navigateTo({
