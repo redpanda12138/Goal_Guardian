@@ -66,6 +66,8 @@ const retrieval = ref<Retrieval[] | null>(null)
 const settings = ref<Settings | null>(null)
 const showSettings = ref(false)
 let latestDocumentLoad = 0
+let latestDetailLoad = 0
+let latestVersionLoad = 0
 
 function message(e: unknown) { error.value = e instanceof Error ? e.message : String(e) }
 async function loadDocuments() {
@@ -87,19 +89,32 @@ async function loadDocuments() {
 function toggleArchived() { showArchived.value = !showArchived.value; documentPage.value = 1; void loadDocuments() }
 function changeDocumentPage(delta: number) { documentPage.value += delta; void loadDocuments() }
 async function openDocument(item: Document) {
+  const requestId = ++latestDetailLoad
+  ++latestVersionLoad
   loading.value = true; error.value = ''; selected.value = item
+  versions.value = []; activeVersion.value = null; chunks.value = []; job.value = null
   try {
     const result = await api<{ document: Document; versions: Version[] }>(`/rag/documents/${item.id}`)
+    if (requestId !== latestDetailLoad) return
     selected.value = result.document; versions.value = result.versions
     if (versions.value.length) await openVersion(versions.value[0])
-  } catch (e) { message(e) } finally { loading.value = false }
+  } catch (e) { if (requestId === latestDetailLoad) message(e) }
+  finally { if (requestId === latestDetailLoad) loading.value = false }
 }
 async function openVersion(version: Version) {
+  const requestId = ++latestVersionLoad
   loading.value = true; error.value = ''; job.value = null
   try {
     const result = await api<{ version: Version; items: Chunk[] }>(`/rag/versions/${version.id}/chunks`)
+    if (requestId !== latestVersionLoad || selected.value?.id !== version.document_id) return
     activeVersion.value = result.version; chunks.value = result.items
-  } catch (e) { message(e) } finally { loading.value = false }
+  } catch (e) { if (requestId === latestVersionLoad) message(e) }
+  finally { if (requestId === latestVersionLoad) loading.value = false }
+}
+function backToDocuments() {
+  ++latestDetailLoad; ++latestVersionLoad
+  selected.value = null; activeVersion.value = null; versions.value = []; chunks.value = []
+  loading.value = false
 }
 function openCreate(isVersion: boolean) { versionMode.value = isVersion; markdown.value = ''; uploadFile.value = null; error.value = ''; showForm.value = true }
 function editMarkdown() { uploadFile.value = null; if (fileInput.value) fileInput.value.value = '' }
@@ -222,7 +237,7 @@ async function archiveDocument() {
   busy.value = true; error.value = ''
   try {
     await api(`/rag/documents/${selected.value.id}/archive`, { method: 'POST' })
-    selected.value = null; activeVersion.value = null
+    backToDocuments()
     await loadDocuments()
   } catch (e) { message(e) } finally { busy.value = false }
 }
@@ -249,7 +264,7 @@ onMounted(loadDocuments)
       <div class="table-wrap"><table><thead><tr><th>{{ t.title }}</th><th>{{ t.language }}</th><th>{{ t.publisher }}</th><th>{{ t.source }}</th></tr></thead><tbody><tr v-for="item in documents.items" :key="item.id" class="clickable" @click="openDocument(item)"><td><button class="link-button">{{ item.title }}</button></td><td>{{ item.language }}</td><td>{{ item.publisher }}</td><td>{{ item.source_url || '—' }}</td></tr><tr v-if="!documents.items.length"><td colspan="4" class="empty">{{ t.empty }}</td></tr></tbody></table></div>
       <div class="pagination"><span>{{ t.total }} {{ documents.total }} {{ t.records }}</span><div><button class="secondary" :disabled="loading || documentPage <= 1" @click="changeDocumentPage(-1)">{{ t.previous }}</button><span>{{ documentPage }}</span><button class="secondary" :disabled="loading || documentPage * documentPageSize >= documents.total" @click="changeDocumentPage(1)">{{ t.next }}</button></div></div>
     </template>
-    <template v-else><div class="knowledge-head"><button class="secondary" @click="selected = null; activeVersion = null">← {{ t.back }}</button><span v-if="selected.archived_at">{{ t.archivedState }}</span><button v-else class="secondary" :disabled="busy" @click="archiveDocument">{{ t.archive }}</button><button v-if="!selected.archived_at" class="primary" @click="openCreate(true)">+ {{ t.newVersion }}</button></div><h2>{{ selected.title }}</h2><p>{{ selected.publisher }} · {{ selected.language }} <a v-if="safeSourceUrl(selected.source_url)" :href="safeSourceUrl(selected.source_url)" target="_blank" rel="noopener noreferrer">{{ t.source }}</a></p><div class="version-tabs"><button v-for="item in versions" :key="item.id" :class="{ active: activeVersion?.id === item.id }" @click="openVersion(item)">v{{ item.version_number }} · {{ statusLabel(item.status) }}</button></div><template v-if="activeVersion"><div class="review-strip"><span>{{ t.author }}: {{ activeVersion.created_by }} · {{ t.reviewer }}: {{ activeVersion.reviewed_by || '—' }}</span><span v-if="activeVersion.status === 'DRAFT' && activeVersion.created_by === adminId">{{ t.approveHint }}</span></div><div class="knowledge-section"><h3>{{ t.chunks }} ({{ chunks.length }})</h3><article v-for="chunk in chunks" :key="chunk.id" class="chunk-card" :class="{ excluded: chunk.excluded }"><div class="chunk-meta"><strong>#{{ chunk.position + 1 }} · {{ chunk.heading_path || '—' }}</strong><span>{{ chunk.excluded ? t.exclude : t.include }}</span></div><template v-if="editing?.id === chunk.id"><textarea v-model="editedContent" maxlength="1000" rows="6"></textarea><div class="chunk-actions"><button class="secondary" @click="editing = null">{{ t.cancel }}</button><button class="primary" :disabled="busy" @click="updateChunk(chunk, editedContent, chunk.excluded)">{{ t.save }}</button></div></template><template v-else><p>{{ chunk.content }}</p><div v-if="activeVersion.status === 'DRAFT' && !selected.archived_at" class="chunk-actions"><button class="link-button" @click="editing = chunk; editedContent = chunk.content">{{ t.edit }}</button><button class="link-button" :disabled="busy" @click="updateChunk(chunk, chunk.content, !chunk.excluded)">{{ chunk.excluded ? t.include : t.exclude }}</button></div></template></article></div><div v-if="activeVersion.status === 'DRAFT' && !selected.archived_at && activeVersion.created_by !== adminId" class="approval-box"><label>{{ t.note }}<textarea v-model="reviewNote" maxlength="2000" rows="3"></textarea></label><button class="primary" :disabled="busy || chunks.every(chunk => chunk.excluded)" @click="approve">{{ t.approve }}</button></div></template></template>
+    <template v-else><div class="knowledge-head"><button class="secondary" @click="backToDocuments">← {{ t.back }}</button><span v-if="selected.archived_at">{{ t.archivedState }}</span><button v-else class="secondary" :disabled="busy" @click="archiveDocument">{{ t.archive }}</button><button v-if="!selected.archived_at" class="primary" @click="openCreate(true)">+ {{ t.newVersion }}</button></div><h2>{{ selected.title }}</h2><p>{{ selected.publisher }} · {{ selected.language }} <a v-if="safeSourceUrl(selected.source_url)" :href="safeSourceUrl(selected.source_url)" target="_blank" rel="noopener noreferrer">{{ t.source }}</a></p><div class="version-tabs"><button v-for="item in versions" :key="item.id" :class="{ active: activeVersion?.id === item.id }" @click="openVersion(item)">v{{ item.version_number }} · {{ statusLabel(item.status) }}</button></div><template v-if="activeVersion"><div class="review-strip"><span>{{ t.author }}: {{ activeVersion.created_by }} · {{ t.reviewer }}: {{ activeVersion.reviewed_by || '—' }}</span><span v-if="activeVersion.status === 'DRAFT' && activeVersion.created_by === adminId">{{ t.approveHint }}</span></div><div class="knowledge-section"><h3>{{ t.chunks }} ({{ chunks.length }})</h3><article v-for="chunk in chunks" :key="chunk.id" class="chunk-card" :class="{ excluded: chunk.excluded }"><div class="chunk-meta"><strong>#{{ chunk.position + 1 }} · {{ chunk.heading_path || '—' }}</strong><span>{{ chunk.excluded ? t.exclude : t.include }}</span></div><template v-if="editing?.id === chunk.id"><textarea v-model="editedContent" maxlength="1000" rows="6"></textarea><div class="chunk-actions"><button class="secondary" @click="editing = null">{{ t.cancel }}</button><button class="primary" :disabled="busy" @click="updateChunk(chunk, editedContent, chunk.excluded)">{{ t.save }}</button></div></template><template v-else><p>{{ chunk.content }}</p><div v-if="activeVersion.status === 'DRAFT' && !selected.archived_at" class="chunk-actions"><button class="link-button" @click="editing = chunk; editedContent = chunk.content">{{ t.edit }}</button><button class="link-button" :disabled="busy" @click="updateChunk(chunk, chunk.content, !chunk.excluded)">{{ chunk.excluded ? t.include : t.exclude }}</button></div></template></article></div><div v-if="activeVersion.status === 'DRAFT' && !selected.archived_at && activeVersion.created_by !== adminId" class="approval-box"><label>{{ t.note }}<textarea v-model="reviewNote" maxlength="2000" rows="3"></textarea></label><button class="primary" :disabled="busy || chunks.every(chunk => chunk.excluded)" @click="approve">{{ t.approve }}</button></div></template></template>
     <section v-if="selected && activeVersion && !selected.archived_at" class="approval-box">
       <strong v-if="selected.current_version_id === activeVersion.id">{{ t.current }}</strong>
       <div class="chunk-actions">
