@@ -88,11 +88,19 @@ async function loadDocuments() {
 }
 function toggleArchived() { showArchived.value = !showArchived.value; documentPage.value = 1; void loadDocuments() }
 function changeDocumentPage(delta: number) { documentPage.value += delta; void loadDocuments() }
+function resetReview() {
+  editing.value = null
+  editedContent.value = ''
+  reviewNote.value = ''
+  activeVersion.value = null
+  chunks.value = []
+  job.value = null
+}
 async function openDocument(item: Document) {
   const requestId = ++latestDetailLoad
   ++latestVersionLoad
   loading.value = true; error.value = ''; selected.value = item
-  versions.value = []; activeVersion.value = null; chunks.value = []; job.value = null
+  versions.value = []; resetReview()
   try {
     const result = await api<{ document: Document; versions: Version[] }>(`/rag/documents/${item.id}`)
     if (requestId !== latestDetailLoad) return
@@ -103,7 +111,8 @@ async function openDocument(item: Document) {
 }
 async function openVersion(version: Version) {
   const requestId = ++latestVersionLoad
-  loading.value = true; error.value = ''; job.value = null
+  loading.value = true; error.value = ''
+  if (activeVersion.value?.id !== version.id) resetReview()
   try {
     const result = await api<{ version: Version; items: Chunk[] }>(`/rag/versions/${version.id}/chunks`)
     if (requestId !== latestVersionLoad || selected.value?.id !== version.document_id) return
@@ -113,7 +122,7 @@ async function openVersion(version: Version) {
 }
 function backToDocuments() {
   ++latestDetailLoad; ++latestVersionLoad
-  selected.value = null; activeVersion.value = null; versions.value = []; chunks.value = []
+  selected.value = null; versions.value = []; resetReview()
   loading.value = false
 }
 function openCreate(isVersion: boolean) { versionMode.value = isVersion; markdown.value = ''; uploadFile.value = null; error.value = ''; showForm.value = true }
