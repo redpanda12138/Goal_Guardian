@@ -10,6 +10,34 @@ from app.api import admin_rag_routes
 from app.services.mas.published_knowledge_retrieval import retrieve_published
 
 
+def test_staged_preview_is_admin_only_and_never_publishes(rag_client):
+    client, principal, engine = rag_client
+    path = "/api/v1/admin/rag"
+    probe = {"query": "walking"}
+    assert client.post(path + "/versions/unknown/preview", json=probe).status_code == 403
+    principal["id"] = "author"
+    created = client.post(path + "/documents", json={
+        "title": "Guide", "language": "en", "publisher": "Clinic",
+        "markdown_content": "# Route\n\nWalking outdoors.\n\n# Hidden\n\nWalking indoors."}).json()
+    vid = created["version"]["id"]
+    version = path + "/versions/" + vid
+    preview = version + "/preview"
+    assert client.post(preview, json=probe).status_code == 409
+    first, second = client.get(version + "/chunks").json()["items"]
+    assert client.patch(path + "/chunks/" + second["id"], json={"excluded": True}).status_code == 200
+    principal["id"] = "reviewer"
+    assert client.post(version + "/approve", json={}).status_code == 200
+    with Session(engine) as db:
+        db.get(RagDocumentVersionEntity, vid).status = "STAGED"
+        db.commit()
+    assert client.post(preview, json={"query": " "}).status_code == 422
+    items = client.post(preview, json=probe).json()["items"]
+    assert [item["source_id"] for item in items] == [first["id"]]
+    assert client.post(path + "/retrieve-test", json=probe).json()["items"] == []
+    assert client.post(path + "/documents/" + created["document"]["id"] + "/archive").status_code == 200
+    assert client.post(preview, json=probe).status_code == 409
+
+
 def test_publication_switches_live_version_atomically(rag_client):
     client, principal, engine = rag_client
     path = "/api/v1/admin/rag"

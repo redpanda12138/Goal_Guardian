@@ -17,6 +17,7 @@ from app.db.account_entities import AccountEntity
 from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity, RagRuntimeConfigEntity
 from app.db.sys_entities import AdminAuditEntity
 from app.services.mas.markdown_chunks import split_markdown
+from mas.common.lexical_retriever import LexicalRetriever
 from app.services.mas.published_knowledge_retrieval import DEFAULT_SETTINGS, retrieve_published
 
 
@@ -483,6 +484,32 @@ def publish_version(
     ))
     db.commit()
     return {"document": _document(document), "version": _version(version)}
+
+
+@router.post("/versions/{version_id}/preview")
+def preview_staged(
+    version_id: str, request: RetrievalTest, db: Session = Depends(get_db),
+    _admin: AccountEntity = Depends(require_admin),
+):
+    if not request.query.strip() or not 1 <= request.top_k <= 5:
+        raise HTTPException(status_code=422, detail="Provide a query and top_k between 1 and 5")
+    rows = (db.query(RagChunkEntity, RagDocumentEntity)
+            .select_from(RagChunkEntity)
+            .join(RagDocumentVersionEntity, RagChunkEntity.version_id == RagDocumentVersionEntity.id)
+            .join(RagDocumentEntity, RagDocumentVersionEntity.document_id == RagDocumentEntity.id)
+            .filter(RagDocumentVersionEntity.id == version_id,
+                    RagDocumentVersionEntity.status == "STAGED",
+                    RagDocumentVersionEntity.reviewed_by.is_not(None),
+                    RagDocumentEntity.archived_at.is_(None),
+                    RagChunkEntity.excluded.is_(False))
+            .order_by(RagChunkEntity.position).all())
+    if not rows:
+        raise HTTPException(status_code=409, detail="No reviewed staged content available")
+    corpus = [{"source_id": chunk.id, "content": chunk.content, "approved": True,
+               "metadata": {"title": doc.title, "publisher": doc.publisher,
+                            "version_id": version_id, "retrieval_mode": "staged-lexical"}}
+              for chunk, doc in rows]
+    return {"items": LexicalRetriever(corpus).search(request.query, top_k=request.top_k)}
 
 
 @router.post("/retrieve-test")
