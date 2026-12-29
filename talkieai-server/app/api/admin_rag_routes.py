@@ -49,7 +49,15 @@ async def _read_markdown_file(file: UploadFile) -> str:
     return markdown
 
 
-class NewDocument(BaseModel):
+class KnowledgeInput(BaseModel):
+    @validator("*")
+    def reject_null_bytes(cls, value):
+        if isinstance(value, str) and "\x00" in value:
+            raise ValueError("Text must not contain null bytes")
+        return value
+
+
+class NewDocument(KnowledgeInput):
     title: constr(min_length=1, max_length=250)
     language: constr(regex="^(en|zh)$")
     publisher: constr(min_length=1, max_length=250)
@@ -72,21 +80,21 @@ class NewDocument(BaseModel):
         return value
 
 
-class NewVersion(BaseModel):
+class NewVersion(KnowledgeInput):
     markdown_content: constr(min_length=1, max_length=MAX_MARKDOWN_BYTES)
     _check_markdown_size = validator("markdown_content", allow_reuse=True)(_limit_markdown_bytes)
 
 
-class ChunkUpdate(BaseModel):
+class ChunkUpdate(KnowledgeInput):
     content: Optional[constr(min_length=1, max_length=1000)] = None
     excluded: Optional[bool] = None
 
 
-class Approval(BaseModel):
+class Approval(KnowledgeInput):
     note: Optional[constr(max_length=2000)] = None
 
 
-class RetrievalTest(BaseModel):
+class RetrievalTest(KnowledgeInput):
     query: constr(min_length=1, max_length=1000)
     top_k: int = 3
 

@@ -142,6 +142,27 @@ def test_document_source_links_require_http_without_embedded_credentials(rag_cli
     assert accepted.json()["document"]["source_url"] == "https://example.com/guide"
 
 
+def test_json_knowledge_inputs_reject_null_bytes(rag_client):
+    client, principal, _ = rag_client
+    principal["id"] = "author"
+    path = "/api/v1/admin/rag"
+    payload = dict(title="Guide", language="en", publisher="Clinic", markdown_content="Start slowly.")
+    for field in ("title", "publisher", "markdown_content"):
+        invalid = {**payload, field: "text\x00more"}
+        assert client.post(path + "/documents", json=invalid).status_code == 422
+    assert client.get(path + "/documents").json()["total"] == 0
+    created = client.post(path + "/documents", json=payload).json()
+    versions = path + "/documents/" + created["document"]["id"] + "/versions"
+    version = path + "/versions/" + created["version"]["id"]
+    chunk = client.get(version + "/chunks").json()["items"][0]
+    bad = "text\x00more"
+    assert client.post(versions, json={"markdown_content": bad}).status_code == 422
+    assert client.patch(path + "/chunks/" + chunk["id"], json={"content": bad}).status_code == 422
+    assert client.post(path + "/retrieve-test", json={"query": bad}).status_code == 422
+    principal["id"] = "reviewer"
+    assert client.post(version + "/approve", json={"note": bad}).status_code == 422
+
+
 def test_draft_lifecycle_requires_independent_reviewer(rag_client):
     client, principal, engine = rag_client
     path = "/api/v1/admin/rag"
