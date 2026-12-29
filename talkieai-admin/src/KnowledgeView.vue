@@ -63,6 +63,10 @@ const jobPage = ref(1)
 const jobStatus = ref('')
 const query = ref('')
 const retrieval = ref<Retrieval[] | null>(null)
+const previewQuery = ref('')
+const previewItems = ref<Retrieval[] | null>(null)
+const previewBusy = ref(false)
+let previewRequest = 0
 const settings = ref<Settings | null>(null)
 const showSettings = ref(false)
 let latestDocumentLoad = 0
@@ -89,6 +93,10 @@ async function loadDocuments() {
 function toggleArchived() { showArchived.value = !showArchived.value; documentPage.value = 1; void loadDocuments() }
 function changeDocumentPage(delta: number) { documentPage.value += delta; void loadDocuments() }
 function resetReview() {
+  ++previewRequest
+  previewQuery.value = ''
+  previewItems.value = null
+  previewBusy.value = false
   editing.value = null
   editedContent.value = ''
   reviewNote.value = ''
@@ -250,6 +258,22 @@ async function archiveDocument() {
     await loadDocuments()
   } catch (e) { message(e) } finally { busy.value = false }
 }
+async function previewStaged() {
+  const version = activeVersion.value
+  const question = previewQuery.value.trim()
+  if (version?.status !== 'STAGED' || !question || previewBusy.value) return
+  const request = ++previewRequest
+  previewBusy.value = true
+  previewItems.value = null
+  error.value = ''
+  try {
+    const result = await api<{ items: Retrieval[] }>(`/rag/versions/${version.id}/preview`, {
+      method: 'POST', body: JSON.stringify({ query: question }),
+    })
+    if (request === previewRequest) previewItems.value = result.items
+  } catch (e) { if (request === previewRequest) message(e) }
+  finally { if (request === previewRequest) previewBusy.value = false }
+}
 async function testRetrieval() {
   if (!query.value.trim()) return
   busy.value = true; error.value = ''
@@ -276,6 +300,18 @@ onMounted(loadDocuments)
     <template v-else><div class="knowledge-head"><button class="secondary" @click="backToDocuments">← {{ t.back }}</button><span v-if="selected.archived_at">{{ t.archivedState }}</span><button v-else class="secondary" :disabled="busy" @click="archiveDocument">{{ t.archive }}</button><button v-if="!selected.archived_at" class="primary" @click="openCreate(true)">+ {{ t.newVersion }}</button></div><h2>{{ selected.title }}</h2><p>{{ selected.publisher }} · {{ selected.language }} <a v-if="safeSourceUrl(selected.source_url)" :href="safeSourceUrl(selected.source_url)" target="_blank" rel="noopener noreferrer">{{ t.source }}</a></p><div class="version-tabs"><button v-for="item in versions" :key="item.id" :class="{ active: activeVersion?.id === item.id }" @click="openVersion(item)">v{{ item.version_number }} · {{ statusLabel(item.status) }}</button></div><template v-if="activeVersion"><div class="review-strip"><span>{{ t.author }}: {{ activeVersion.created_by }} · {{ t.reviewer }}: {{ activeVersion.reviewed_by || '—' }}</span><span v-if="activeVersion.status === 'DRAFT' && activeVersion.created_by === adminId">{{ t.approveHint }}</span></div><div class="knowledge-section"><h3>{{ t.chunks }} ({{ chunks.length }})</h3><article v-for="chunk in chunks" :key="chunk.id" class="chunk-card" :class="{ excluded: chunk.excluded }"><div class="chunk-meta"><strong>#{{ chunk.position + 1 }} · {{ chunk.heading_path || '—' }}</strong><span>{{ chunk.excluded ? t.exclude : t.include }}</span></div><template v-if="editing?.id === chunk.id"><textarea v-model="editedContent" maxlength="1000" rows="6"></textarea><div class="chunk-actions"><button class="secondary" @click="editing = null">{{ t.cancel }}</button><button class="primary" :disabled="busy" @click="updateChunk(chunk, editedContent, chunk.excluded)">{{ t.save }}</button></div></template><template v-else><p>{{ chunk.content }}</p><div v-if="activeVersion.status === 'DRAFT' && !selected.archived_at" class="chunk-actions"><button class="link-button" @click="editing = chunk; editedContent = chunk.content">{{ t.edit }}</button><button class="link-button" :disabled="busy" @click="updateChunk(chunk, chunk.content, !chunk.excluded)">{{ chunk.excluded ? t.include : t.exclude }}</button></div></template></article></div><div v-if="activeVersion.status === 'DRAFT' && !selected.archived_at && activeVersion.created_by !== adminId" class="approval-box"><label>{{ t.note }}<textarea v-model="reviewNote" maxlength="2000" rows="3"></textarea></label><button class="primary" :disabled="busy || chunks.every(chunk => chunk.excluded)" @click="approve">{{ t.approve }}</button></div></template></template>
     <section v-if="selected && activeVersion && !selected.archived_at" class="approval-box">
       <strong v-if="selected.current_version_id === activeVersion.id">{{ t.current }}</strong>
+      <div v-if="activeVersion.status === 'STAGED'" class="retrieval-test staged-preview">
+        <h3>{{ language === 'zh' ? '发布前词法预览' : 'Lexical preview before publication' }} · v{{ activeVersion.version_number }}</h3>
+        <form @submit.prevent="previewStaged">
+          <input v-model="previewQuery" :aria-label="t.query" :placeholder="t.query" maxlength="1000"
+                 :disabled="previewBusy" @input="previewItems = null" required />
+          <button class="secondary" :disabled="previewBusy || busy || !previewQuery.trim()">{{ previewBusy ? t.loading : t.search }}</button>
+        </form>
+        <p v-if="previewItems && !previewItems.length">{{ language === 'zh' ? '此版本无匹配内容' : 'No matches in this version' }}</p>
+        <article v-for="item in previewItems || []" :key="item.source_id" class="chunk-card">
+          <p>{{ item.content }}</p><small>{{ item.source_id }}</small>
+        </article>
+      </div>
       <div class="chunk-actions">
         <button v-if="activeVersion.status === 'APPROVED' || activeVersion.status === 'INDEXING_FAILED'" class="primary" :disabled="busy || job?.status === 'QUEUED' || job?.status === 'RUNNING'" @click="startIndex">{{ activeVersion.status === 'INDEXING_FAILED' ? t.retryIndex : t.index }}</button>
         <button v-if="activeVersion.status === 'STAGED'" class="primary" :disabled="busy" @click="publish">{{ t.publish }}</button>
@@ -290,6 +326,7 @@ onMounted(loadDocuments)
 </template>
 
 <style scoped>
+.staged-preview{width:100%;min-width:0}
 .knowledge-hint{background:#e7f3f1;color:#176c69;padding:13px 16px;border-radius:9px;font-size:13px;margin:0 0 20px}.clickable{cursor:pointer}.clickable:hover{background:#f8fafc}.knowledge-head{display:flex;justify-content:space-between;gap:12px}.knowledge h2{font-size:25px;letter-spacing:-.04em;margin:25px 0 8px}.knowledge h2+p{color:#748399;font-size:13px}.knowledge a{color:#176c69}.version-tabs{display:flex;gap:7px;overflow:auto;margin:24px 0 18px}.version-tabs button{border:1px solid #d2dce6;background:#fff;color:#60718a;padding:10px 16px;border-radius:9px;white-space:nowrap}.version-tabs button.active{background:#e7f3f1;border-color:#176c69;color:#176c69}.review-strip{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#7a899b;font-size:12px}.knowledge-section{margin-top:27px}.knowledge-section h3{font-size:17px}.chunk-card{background:#fff;border:1px solid #e3e9f1;border-radius:12px;padding:18px;margin:12px 0}.chunk-card.excluded{opacity:.6}.chunk-meta{display:flex;justify-content:space-between;font-size:12px;color:#748399}.chunk-card p{line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.chunk-card textarea{width:100%;margin-top:15px}.chunk-actions{display:flex;justify-content:flex-end;gap:10px}.approval-box{background:#fff;border:1px solid #e3e9f1;border-radius:12px;padding:20px;margin:24px 0;display:grid;gap:15px;justify-items:end}.approval-box label,.approval-box textarea{width:100%}.knowledge .modal{max-width:650px}.knowledge .modal form{max-height:70vh;overflow:auto;padding-right:4px}.knowledge .modal textarea{width:100%}
 .job-status{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.retrieval-test{justify-items:stretch}.retrieval-test form{display:flex;gap:10px;width:100%}.retrieval-test input{flex:1;min-width:0}
 .retrieval-test .settings-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.settings-form label{display:grid;gap:6px}.settings-form .chunk-actions{grid-column:1/-1}
