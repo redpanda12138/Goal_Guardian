@@ -180,6 +180,8 @@ def _add_version(db: Session, document_id: str, number: int, markdown: str, acto
         content_sha256=_hash(markdown), status="DRAFT", created_by=actor_id,
     )
     db.add(version)
+    # Scalar foreign keys alone do not order ORM inserts across these mappers.
+    db.flush()
     for position, (heading, content) in enumerate(parts):
         db.add(RagChunkEntity(
             id=f"chunk_{uuid.uuid4().hex}", version_id=version.id,
@@ -216,6 +218,7 @@ def create_document(
         source_url=request.source_url, created_by=admin.id,
     )
     db.add(document)
+    db.flush()
     version = _add_version(db, document.id, 1, request.markdown_content, admin.id)
     db.add(AdminAuditEntity(
         actor_id=admin.id, action="rag.document.create", resource_type="rag_document",
