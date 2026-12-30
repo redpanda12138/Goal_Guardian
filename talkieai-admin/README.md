@@ -10,6 +10,8 @@ The knowledge page imports `.md` files into versioned drafts. A different admini
 
 From `talkieai-server`, run `python -m pytest -q -s tests/test_fixed_retrieval_evaluation.py` for the fixed bilingual lexical benchmark. Each of 24 positive queries has one expected source in the top three. Six additional queries should return nothing. The no-hit rate includes all 30 queries. P95 measures local search over six synthetic sources, excluding database, network and embedding latency.
 
-The admin UI build and targeted backend tests pass locally. A real container build, PostgreSQL/pgvector migration, indexing and publication against that database, and mobile end-to-end checks remain to be verified in an environment with a working Docker daemon and database. Controlled full-index rebuild and live hybrid retrieval evaluation remain planned work.
+Run the vector migration before using the rebuild controls. With the RAG worker running, choose **Rebuild all vectors** and confirm the provider charge, then refresh for the latest result. This regenerates included chunks of current published documents using the existing embedding-3 model and 1024 dimensions. It does not change chunk boundaries or migrate models. Pending includes processing. Failures roll back vector writes. If publication changed during processing, refresh and retry after publication settles.
+
+Local PostgreSQL/pgvector tests cover migration, indexing, publication and rebuild rollback with synthetic vectors. Live provider evaluation and mobile end-to-end checks remain outstanding.
 
 Admin tokens are held in session storage and sent only in the `X-Token` header. The UI never grants administrator privileges; the backend checks the database on every request.

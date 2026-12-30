@@ -69,6 +69,25 @@ const previewBusy = ref(false)
 let previewRequest = 0
 const settings = ref<Settings | null>(null)
 const showSettings = ref(false)
+type Rebuild = { status: string; chunk_count: number; error_code: string | null }
+const rebuild = ref<Rebuild | null>(null)
+const rebuilding = ref(false)
+const rebuildError = ref('')
+async function checkRebuild(start = false) {
+  if (rebuilding.value) return
+  if (start && !window.confirm(props.language === 'zh'
+    ? '将所有当前发布的分块发送至智谱重新生成向量，可能产生费用。继续？'
+    : 'Send all current published chunks to Zhipu for fresh embeddings? Charges may apply.')) return
+  rebuilding.value = true
+  rebuildError.value = ''
+  try {
+    if (start) await api('/rag/rebuild', { method: 'POST' })
+    rebuild.value = await api<Rebuild | null>('/rag/rebuild')
+  } catch (e) {
+    rebuildError.value = e instanceof Error ? e.message : String(e)
+  } finally { rebuilding.value = false }
+}
+onMounted(() => checkRebuild())
 let latestDocumentLoad = 0
 let latestDetailLoad = 0
 let latestVersionLoad = 0
@@ -290,6 +309,22 @@ onMounted(loadDocuments)
 <template>
   <div class="knowledge">
     <p class="knowledge-hint">{{ t.unpublished }}</p>
+    <section class="approval-box retrieval-test">
+      <strong>{{ language === 'zh' ? '已发布知识库 · 全量向量重建' : 'Published knowledge · Full vector rebuild' }}</strong>
+      <span>Zhipu · embedding-3 · 1024</span>
+      <p v-if="rebuildError" role="alert">{{ rebuildError }}</p>
+      <span v-else-if="rebuild" role="status">
+        {{ rebuild.status === 'QUEUED' ? (language === 'zh' ? '排队或处理中' : 'Queued or processing') : statusLabel(rebuild.status) }}
+        <template v-if="rebuild.status === 'SUCCEEDED'"> · {{ t.chunks }} {{ rebuild.chunk_count }}</template>
+        <template v-if="rebuild.error_code"> · {{ rebuild.error_code }}</template>
+      </span>
+      <div class="chunk-actions">
+        <button class="secondary" :disabled="rebuilding" @click="checkRebuild()">{{ t.refresh }}</button>
+        <button class="secondary" :disabled="rebuilding || !!rebuildError || rebuild?.status === 'QUEUED'" @click="checkRebuild(true)">
+          {{ language === 'zh' ? '重建全部向量' : 'Rebuild all vectors' }}
+        </button>
+      </div>
+    </section>
     <p v-if="error" class="error banner" role="alert">{{ error }}</p>
     <p v-if="loading">{{ t.loading }}</p>
     <template v-if="!selected">
