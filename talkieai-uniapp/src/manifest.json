@@ -2,7 +2,7 @@
     "name" : "Goal Guardian",
     "appid" : "__UNI__C9F8B0E",
     "description" : "",
-    "versionName" : "1.0.4",
+    "versionName" : "1.0.5",
     "versionCode" : "100",
     "transformPx" : false,
     /* 5+App特有相关 */
@@ -40,27 +40,17 @@
                     "<uses-permission android:name=\"android.permission.VIBRATE\"/>",
                     "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>",
                     "<uses-permission android:name=\"android.permission.WRITE_SETTINGS\"/>",
-                    "<!-- 1. 声明麦克风硬件特性（可选，推荐加） -->",
                     "<uses-feature android:name=\"android.hardware.microphone\" android:required=\"true\"/>",
-                    "",
-                    "<!-- 2. Android 10+ 存储权限（录音文件保存需要） -->",
                     "<uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\"/>",
                     "<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\"/>",
-                    "",
-                    "<!-- 3. Android 13+ 单独的录音权限（兼容新版本） -->",
                     "<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>",
-                    "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/> <!-- Android 13+ 通知权限，部分机型录音需要 -->"
+                    "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>"
                 ],
                 "minSdkVersion" : 21
             },
             /* ios打包配置 */
             "ios" : {
                 "dSYMs" : false
-            },
-            /* SDK配置 */
-            "sdkConfigs" : {
-                "ad" : {},
-                "speech" : {}
             },
             "icons" : {
                 "android" : {

@@ -85,8 +85,8 @@ import chatRequest from "@/api/chat";
 import utils from "@/utils/utils";
 import ToolConfirmation from "./ToolConfirmation.vue";
 
-const functionalTextRef = ref(null);
-const messageGrammarRef = ref(null);
+const functionalTextRef = ref<InstanceType<typeof FunctionalText> | null>(null);
+const messageGrammarRef = ref<InstanceType<typeof MessageGrammar> | null>(null);
 const grammarLoading = ref(false);
 const translateShow = ref(false);
 
@@ -144,7 +144,7 @@ const handleTranslateText = () => {
 
 const handleCopyText = () => {
   uni.setClipboardData({
-    data: props.message.content,
+    data: props.message.content ?? "",
     success: () => {
       uni.showToast({
         title: "Copied",
@@ -156,15 +156,16 @@ const handleCopyText = () => {
 
 
 const handleGrammar = () => {
+  if (!props.message.id) return;
   let type = "grammar";
   if (props.message.file_name) {
     type = "pronunciation";
   }
-  messageGrammarRef.value.open(
+  messageGrammarRef.value?.open(
     props.message.id,
-    props.message.content,
-    props.message.file_name,
-    props.message.session_id,
+    props.message.content ?? "",
+    props.message.file_name ?? "",
+    props.message.session_id ?? "",
     type
   );
 };
@@ -174,7 +175,7 @@ const handleGrammar = () => {
  */
 const autoPlayAudio = () => {
   nextTick(() => {
-    functionalTextRef.value.autoPlayAudio();
+    functionalTextRef.value?.autoPlayAudio();
   });
 };
 
@@ -189,16 +190,8 @@ const autoPronunciation = () => {
     });
 };
 
-/**
- * 用于显露到外面的方法，用于外部调用模糊
- */
-const autoHandleHint = () => {
-  handleHint();
-};
-
 defineExpose({
   autoPlayAudio,
-  autoHandleHint,
   autoPronunciation,
 });
 </script>

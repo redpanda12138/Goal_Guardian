@@ -14,7 +14,7 @@ const getHeight = (global: any) => {
       }
       // MP-WEIXIN specific logic
       // #ifdef MP-WEIXIN
-      global.Custom = wx.getMenuButtonBoundingClientRect();
+      global.Custom = uni.getMenuButtonBoundingClientRect();
       let customBar =
         global.Custom.bottom + global.Custom.top - global.StatusBar + 4;
       global.CustomBar = customBar;

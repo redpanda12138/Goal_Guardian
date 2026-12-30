@@ -304,11 +304,14 @@ class TopicService:
         account_topic = AccountTopicEntity(
             id=f"account_topic_{short_uuid()}",
             account_id=account_id,
+            created_by=account_id,
             language=language,
             ai_role=dto.ai_role,
             my_role=dto.my_role,
             topic=dto.topic,
         )
+        self.db.add(account_topic)
+        self.db.commit()
         return account_topic.id
 
     def get_custom_topic(self, account_id: str):

@@ -25,7 +25,9 @@ import sysRequest from '@/api/sys';
 import accountRequest from '@/api/account';
 import { onLoad } from "@dcloudio/uni-app";
 
-const languages = ref([]);
+const languages = ref<{ label: string; value: string }[]>([]);
+const redirectType = ref<string>();
+onLoad((options) => { redirectType.value = options?.redirectType; });
 
 onMounted(() => {
     sysRequest.getLanguages().then((data) => {

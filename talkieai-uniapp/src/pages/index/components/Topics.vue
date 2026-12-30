@@ -56,16 +56,17 @@
     </view>
 </template>
 <script setup lang="ts">
+import type { Topic, TopicGroup } from "@/models/topic";
 import LoadingRound from "@/components/LoadingRound.vue";
 import topicRequest from "@/api/topic";
 
 import { onMounted, ref } from "vue";
 
 const loading = ref(false);
-const topicData = ref(null);
+const topicData = ref<TopicGroup[]>([]);
 const activeType = ref('ROLE_PLAY');
-const activeGroup = ref(null);
-const topics = ref([]);
+const activeGroup = ref<string | null>(null);
+const topics = ref<Topic[]>([]);
 
 onMounted(() => {
     uni.setNavigationBarTitle({
@@ -89,7 +90,7 @@ const selectType = (type: string) => {
     });
 };
 
-const handleActiveGroup = (group: any | null) => {
+const handleActiveGroup = (group: TopicGroup | null) => {
     if (group) {
         activeGroup.value = group.id;
         topics.value = group.topics;
@@ -99,7 +100,7 @@ const handleActiveGroup = (group: any | null) => {
     }
 };
 
-const goTopic = (topic: any) => {
+const goTopic = (topic: Topic) => {
     uni.navigateTo({
         url: `/pages/topic/index?topicId=${topic.id}`,
     });

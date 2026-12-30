@@ -23,6 +23,7 @@
 </template>
 
 <script setup lang="ts">
+import type { PopupHandle } from "@/models/popup";
 import { ref, onMounted } from 'vue';
 import AudioPlayer from '@/components/AudioPlayer.vue';
 import LoadingRound from "@/components/LoadingRound.vue";
@@ -31,7 +32,7 @@ import Collect from '@/components/Collect.vue';
 const app = getApp();
 
 const word = ref('');
-const wordAnalysisPopup = ref(null);
+const wordAnalysisPopup = ref<PopupHandle | null>(null);
 const wordPhoneticSymbol = ref(null);
 const wordExplain = ref(null);
 const wordDetailLoading = ref(false);
@@ -39,13 +40,13 @@ const popupBackgoundColor = ref("");
 
 onMounted(() => {
     // 如果是微信息小程序，背景色要设置成#fff
-    if (process.env.VUE_APP_PLATFORM === "mp-weixin") {
-        popupBackgoundColor.value = "#fff";
-    }
+    // #ifdef MP-WEIXIN
+  popupBackgoundColor.value = "#fff";
+  // #endif
 });
 
 const handleClose = () => {
-    wordAnalysisPopup.value.close();
+    wordAnalysisPopup.value?.close();
     wordPhoneticSymbol.value = null;
     wordExplain.value = null;
 };
@@ -58,7 +59,7 @@ const open = (wordText: string) => {
         wordExplain.value = res.data.translation;
         wordDetailLoading.value = false;
     });
-    wordAnalysisPopup.value.open();
+    wordAnalysisPopup.value?.open();
 };
 
 defineExpose({

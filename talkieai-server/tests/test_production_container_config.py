@@ -90,10 +90,18 @@ class ProductionContainerConfigTest(unittest.TestCase):
 
     def test_cpu_compose_uses_private_healthy_mas_services(self):
         compose = self.read("docker-compose.prod.yml")
-        self.assertEqual(compose.count("restart: unless-stopped"), 7)
+        for service in ("backend", *MAS_SERVICES, "rag-worker", "admin"):
+            self.assertIn("restart: unless-stopped", self.service_block(compose, service))
         self.assertEqual(compose.count("healthcheck:"), 7)
-        self.assertEqual(compose.count("condition: service_healthy"), 6)
         backend_block = self.service_block(compose, "backend")
+        self.assertEqual(backend_block.count("condition: service_healthy"), len(MAS_SERVICES))
+        for service in MAS_SERVICES:
+            self.assertRegex(backend_block, rf"(?m)^      {service}:\r?\n        condition: service_healthy\r?$")
+        for service in ("rag-worker", "admin"):
+            self.assertRegex(
+                self.service_block(compose, service),
+                r"(?m)^      backend:\r?\n        condition: service_healthy\r?$",
+            )
         self.assertIn(
             '"${BACKEND_HOST_BIND:-127.0.0.1}:${BACKEND_HOST_PORT:-8098}:8098"',
             backend_block,

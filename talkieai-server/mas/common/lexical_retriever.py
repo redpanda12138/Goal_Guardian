@@ -97,8 +97,8 @@ class LexicalRetriever:
 
     def search(self, query: str, *, top_k: int = 3) -> List[Dict[str, Any]]:
         normalized_query = _validate_query(query)
-        if isinstance(top_k, bool) or not isinstance(top_k, int) or not 1 <= top_k <= 5:
-            raise ValueError("top_k must be an integer between 1 and 5")
+        if isinstance(top_k, bool) or not isinstance(top_k, int) or not 1 <= top_k <= 20:
+            raise ValueError("top_k must be an integer between 1 and 20")
 
         query_tokens = frozenset(_tokenize(normalized_query))
         if not query_tokens:

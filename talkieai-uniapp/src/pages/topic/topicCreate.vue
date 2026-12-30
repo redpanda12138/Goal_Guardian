@@ -20,7 +20,7 @@
                         <view class="item-title">
                             我的角色
                         </view>
-                        <input class="item-input" :placeholder="randomInput.my_role" />
+                        <input class="item-input" v-model="randomInput.my_role" />
                     </view>
                 </view>
                 <view class="input-box">
@@ -28,7 +28,7 @@
                         <view class="item-title">
                             AI的角色
                         </view>
-                        <input class="item-input" :placeholder="randomInput.ai_role" />
+                        <input class="item-input" v-model="randomInput.ai_role" />
                     </view>
                 </view>
                 <view class="input-box">
@@ -36,17 +36,21 @@
                         <view class="item-title">
                             情境
                         </view>
-                        <input class="item-input" :placeholder="randomInput.topic" />
+                        <input class="item-input" v-model="randomInput.topic" />
                     </view>
                 </view>
                 <view class="btn-box">
                     <view class="btn" @click="createTopic">
-                        创建话题
+                        保存话题
                     </view>
                 </view>
             </view>
             <view class="my-topic-container">
-
+                <view class="saved-topic-note">自定义话题可保存查看，暂不支持从这里开始对话。</view>
+                <view v-for="item in myTopics" :key="item.id" class="saved-topic">
+                    <view>{{ item.topic }}</view>
+                    <view>我的角色：{{ item.my_role }} · AI的角色：{{ item.ai_role }}</view>
+                </view>
             </view>
         </view>
     </view>
@@ -61,7 +65,7 @@ import { ref } from "vue";
 
 import { onLoad } from "@dcloudio/uni-app";
 
-import type { Message, MessagePage, MessageSession, MessageSettings } from "@/models/chat";
+
 
 interface TopicModel {
     id: string;
@@ -83,6 +87,7 @@ const randomInput = ref<CreateModel>({
 });
 
 const myTopics = ref<TopicModel[]>([]);
+const saving = ref(false);
 
 onLoad(() => {
     uni.setNavigationBarTitle({
@@ -93,35 +98,49 @@ onLoad(() => {
 
 const initMyTopics = () => {
     topicRequest.getMyTopics().then((res) => {
-        console.log(res.data);
+        myTopics.value = res.data;
+    }).catch(() => {
+        uni.showToast({ title: "话题加载失败，请稍后重试", icon: "none" });
     });
 };
 
 const handleRandomTopic = () => {
     topicRequest.getTopicExample().then((res) => {
         randomInput.value = res.data;
+    }).catch(() => {
+        uni.showToast({ title: "随机话题加载失败", icon: "none" });
     });
 };
 
-const createTopic = () => {
-    const { my_role, ai_role, topic } = randomInput.value;
+const createTopic = async () => {
+    if (saving.value) return;
+    const my_role = randomInput.value.my_role.trim();
+    const ai_role = randomInput.value.ai_role.trim();
+    const topic = randomInput.value.topic.trim();
     if (!my_role || !ai_role || !topic) {
-        uni.showToast({
-            title: "请填写完整",
-            icon: "none",
-        });
+        uni.showToast({ title: "请填写完整", icon: "none" });
         return;
     }
-    topicRequest.createTopic({ my_role, ai_role, topic }).then((res) => {
-        const account_topic_id = res.data
-        uni.navigateTo({
-            url: `/pages/chat/index?accountTopicId=account_topic_id`,
-        });
-    });
+    saving.value = true;
+    try {
+        const res = await topicRequest.createTopic({ my_role, ai_role, topic });
+        myTopics.value.push({ id: res.data, my_role, ai_role, topic });
+        uni.showToast({ title: "话题已保存", icon: "none" });
+    } catch {
+        uni.showToast({ title: "保存失败，请稍后重试", icon: "none" });
+    } finally {
+        saving.value = false;
+    }
 };
+
 </script>
 <style lang="scss" scoped>
 .container {
+    .saved-topic-note, .saved-topic {
+        margin-top: 32rpx;
+        line-height: 1.6;
+    }
+
     .content {
         margin-top: 48rpx;
         padding: 0 32rpx;
