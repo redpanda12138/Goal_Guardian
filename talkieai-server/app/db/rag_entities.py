@@ -65,6 +65,18 @@ class RagIngestionJobEntity(Base):
     finished_at = Column(DateTime, nullable=True)
 
 
+class RagRebuildEntity(Base):
+    __tablename__ = "rag_rebuild"
+
+    id = Column(String(80), primary_key=True)
+    requested_by = Column(String(80), nullable=False)
+    status = Column(String(20), nullable=False, default="QUEUED")
+    created_at = Column(DateTime, default=datetime.datetime.now, nullable=False)
+    finished_at = Column(DateTime)
+    chunk_count = Column(Integer, default=0, nullable=False)
+    error_code = Column(String(80))
+
+
 class RagRuntimeConfigEntity(Base):
     __tablename__ = "rag_runtime_config"
 

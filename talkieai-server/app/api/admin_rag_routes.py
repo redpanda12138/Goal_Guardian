@@ -16,6 +16,7 @@ from app.db import get_db
 from app.db.account_entities import AccountEntity
 from app.db.rag_entities import RagChunkEntity, RagDocumentEntity, RagDocumentVersionEntity, RagIngestionJobEntity, RagRuntimeConfigEntity
 from app.db.sys_entities import AdminAuditEntity
+from app.db.rag_entities import RagRebuildEntity
 from app.services.mas.markdown_chunks import split_markdown
 from mas.common.lexical_retriever import LexicalRetriever
 from app.services.mas.published_knowledge_retrieval import DEFAULT_SETTINGS, retrieve_published
@@ -513,6 +514,31 @@ def preview_staged(
                             "version_id": version_id, "retrieval_mode": "staged-lexical"}}
               for chunk, doc in rows]
     return {"items": LexicalRetriever(corpus).search(request.query, top_k=request.top_k)}
+
+
+@router.get("/rebuild")
+def rebuild_status(db: Session = Depends(get_db), _admin: AccountEntity = Depends(require_admin)):
+    job = db.query(RagRebuildEntity).order_by(RagRebuildEntity.created_at.desc()).first()
+    if not job:
+        return None
+    return {"id": job.id, "status": job.status, "chunk_count": job.chunk_count,
+            "error_code": job.error_code, "created_at": job.created_at, "finished_at": job.finished_at}
+
+
+@router.post("/rebuild", status_code=202)
+def queue_rebuild(db: Session = Depends(get_db), admin: AccountEntity = Depends(require_admin)):
+    if db.bind.dialect.name != "postgresql":
+        raise HTTPException(status_code=503, detail="Rebuild requires PostgreSQL")
+    db.execute(text("SELECT pg_advisory_xact_lock(684198)"))
+    if db.query(RagRebuildEntity).filter_by(status="QUEUED").first():
+        raise HTTPException(status_code=409, detail="A rebuild is already pending")
+    job = RagRebuildEntity(id=f"rebuild_{uuid.uuid4().hex}", requested_by=admin.id)
+    db.add(job)
+    db.add(AdminAuditEntity(actor_id=admin.id, action="rag.rebuild.queue",
+                            resource_type="rag_rebuild", resource_id=job.id,
+                            outcome="SUCCESS", change_summary="published chunks"))
+    db.commit()
+    return {"id": job.id}
 
 
 @router.post("/retrieve-test")

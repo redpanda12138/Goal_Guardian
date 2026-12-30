@@ -5,6 +5,7 @@ import time
 
 from app.db import SessionLocal, engine
 from app.services.mas.rag_index_worker import process_one
+from app.services.mas.rag_rebuild import process_rebuild
 
 
 def main() -> None:
@@ -15,7 +16,7 @@ def main() -> None:
         raise RuntimeError("Knowledge indexing worker requires PostgreSQL")
     while True:
         with SessionLocal() as db:
-            job_id = process_one(db)
+            job_id = process_one(db) or process_rebuild(db)
         if args.once:
             print(job_id or "No queued job")
             return

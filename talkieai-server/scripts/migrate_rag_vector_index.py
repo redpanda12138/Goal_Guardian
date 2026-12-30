@@ -3,6 +3,7 @@
 from sqlalchemy import text
 
 from app.db import engine
+from app.db.rag_entities import RagRebuildEntity
 from scripts.migrate_rag_documents import migrate as migrate_documents
 
 
@@ -10,6 +11,7 @@ def migrate() -> None:
     if engine.dialect.name != "postgresql":
         raise RuntimeError("Vector migration requires PostgreSQL with pgvector installed")
     migrate_documents()
+    RagRebuildEntity.__table__.create(bind=engine, checkfirst=True)
     with engine.begin() as connection:
         try:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
