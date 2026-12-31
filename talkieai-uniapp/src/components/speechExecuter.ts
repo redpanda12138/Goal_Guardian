@@ -329,6 +329,7 @@ class Speech {
     rec: null as any | null,
     wxRecorderManager: null as ReturnType<typeof uni.getRecorderManager> | null,
   };
+  private take = 0;
   private intervalId: any = null;
   private listener = {
     success: null as Function | null,
@@ -384,11 +385,21 @@ class Speech {
     }
     // #endif
 
+    // A shared recorder may retain callbacks across recordings.
+    const take = ++self.take;
+    recorderManager.onStop((res: any) => {
+      if (self.take !== take) return;
+      ++self.take;
+      self.clearInterval();
+      self.recorder.processing = true;
+      self.handleProcessWxEndVoice({ filePath: res.tempFilePath });
+    });
     self.recorder.wxRecorderManager = recorderManager;
     recorderManager.start({
       duration: MAXIMUM_RECORDING_TIME * 1000,
-      sampleRate: 44100,
-      encodeBitRate: 192000,
+      sampleRate: 16000,
+      numberOfChannels: 1,
+      encodeBitRate: 48000,
       format: format,
     });
     console.log("speech start..");
@@ -405,12 +416,6 @@ class Speech {
       }
     }, 1000);
 
-    recorderManager.onStop((res: any) => {
-      console.log("speech on stop.." + res.tempFilePath);
-      self.handleProcessWxEndVoice({
-        filePath: res.tempFilePath,
-      });
-    });
   }
 
   clearInterval() {
@@ -424,8 +429,8 @@ class Speech {
     let self = this;
     self.recorder.rec = Recorder({
       type: "wav",
-      bitRate: 32,
-      sampleRate: 32000,
+      bitRate: 16,
+      sampleRate: 16000,
     });
     self.recorder.rec.open(
       () => {
@@ -478,6 +483,7 @@ class Speech {
   }
 
   handleCancleVoice() {
+    ++this.take;
     let self = this;
     self.clearInterval();
 
