@@ -33,7 +33,7 @@ class VoiceTranslateRoutesTest(unittest.TestCase):
             processor=object(),
             model=object(),
             pipe=None,
-            transcribe_audio=lambda _: "recognized text",
+            transcribe_audio=lambda _, decoded: "recognized text" if decoded == ([0.2], 16000) else "",
         )
 
         with tempfile.NamedTemporaryFile(suffix=".wav") as audio_file:
@@ -42,7 +42,7 @@ class VoiceTranslateRoutesTest(unittest.TestCase):
 
             with patch.dict(sys.modules, {"app.core.whisper_voice": fake_whisper}):
                 with patch.object(session_routes, "voice_file_get_path", return_value=audio_file.name):
-                    with patch.object(session_routes, "validate_audio_file", return_value=True):
+                    with patch.object(session_routes, "decode_voice", return_value=([0.2], 16000)):
                         response = session_routes.standalone_voice_translate_api(
                             SimpleNamespace(file_name="recording.wav"),
                             db=None,

@@ -1,13 +1,11 @@
 import re
 import torch
-from transformers import pipeline
 from transformers import WhisperProcessor, WhisperForConditionalGeneration, GenerationConfig
-import torchaudio
 import tempfile
 import os
 from typing import Optional
 import logging
-import librosa
+from app.core.audio_utils import decode_voice
 import numpy as np
 
 class WhisperVoiceProcessor:
@@ -148,7 +146,7 @@ class WhisperVoiceProcessor:
                     logging.error(f"列出目录内容失败: {e}")
             self.pipe = None
 
-    def transcribe_audio(self, audio_path: str, language: Optional[str] = "en") -> Optional[str]:
+    def transcribe_audio(self, audio_path: str, language: Optional[str] = "en", *, decoded=None) -> Optional[str]:
         """转录音频文件。language 默认 "en"（英文）；传 "zh" 等则固定其他语言；None 为自动检测。"""
         if not (self.processor and self.model) and not self.pipe:
             logging.error("Whisper 模型未正确初始化")
@@ -160,12 +158,14 @@ class WhisperVoiceProcessor:
             # 与 test_sing2eng_download.py 一致：直接从原始路径加载，不做预处理，避免重采样/写回导致模型输出退化（全 !）
             path_to_use = audio_path
             logging.info(f"Whisper 转录输入: {path_to_use}")
-            audio_data, sample_rate = librosa.load(path_to_use, sr=16000, mono=True)
+            audio_data, sample_rate = decoded if decoded is not None else decode_voice(path_to_use)
             duration = len(audio_data) / float(sample_rate) if len(audio_data) else 0
             peak = float(np.abs(audio_data).max()) if len(audio_data) else 0
             logging.info(f"Whisper 音频: duration={duration:.2f}s, samples={len(audio_data)}, peak={peak:.4f}")
             if duration < 0.3:
                 logging.warning(f"音频过短 ({duration:.2f}s)，可能仅得到占位符: {audio_path}")
+            if peak == 0:
+                return ""
             if peak < 1e-6:
                 logging.warning("音频几乎静音 (peak≈0)，模型可能只输出占位符")
             # 不再做 peak 归一化与默认降噪，保持与 Sing2Eng README 一致，避免输入分布偏移导致全 "!" 退化
@@ -192,6 +192,7 @@ class WhisperVoiceProcessor:
                     audio_data,
                     sampling_rate=sample_rate,
                     return_tensors="pt",
+                    return_attention_mask=True,
                 )
                 # Keep the model resident on its configured device. Moving a Whisper
                 # model GPU -> CPU -> GPU for every request is substantially slower
@@ -210,14 +211,8 @@ class WhisperVoiceProcessor:
                 )
                 # 2b) README 式无效时再走截断 + task=translate/transcribe
                 if not transcription:
-                    proc_out = self.processor(
-                        audio_data,
-                        sampling_rate=sample_rate,
-                        return_tensors="pt",
-                        return_attention_mask=True,
-                    )
-                    input_features = proc_out.input_features
-                    attention_mask = getattr(proc_out, "attention_mask", None)
+                    input_features = proc_readme.input_features
+                    attention_mask = getattr(proc_readme, "attention_mask", None)
                     n_frames = min(
                         input_features.shape[-1],
                         max(1, int(len(audio_data) * input_features.shape[-1] / (30.0 * sample_rate))),
@@ -367,6 +362,7 @@ class WhisperVoiceProcessor:
         预处理音频文件，使其符合 Whisper 模型要求
         """
         try:
+            import librosa
             # 使用 librosa 加载音频（更兼容的音频处理库），强制单声道
             audio_data, sample_rate = librosa.load(audio_path, sr=None, mono=True)
             duration = len(audio_data) / sample_rate if len(audio_data) else 0

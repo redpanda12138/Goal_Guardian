@@ -8,7 +8,7 @@ from app.models.account_models import *
 from app.models.response import ApiResponse
 from app.services.account_service import AccountService
 from app.services.chat_service import ChatService
-from app.core.audio_utils import validate_audio_file
+from app.core.audio_utils import decode_voice
 
 router = APIRouter()
 
@@ -56,7 +56,6 @@ def voice_upload_api(
     db: Session = Depends(get_db),
     account_id: str = Depends(get_current_account),
 ):
-    from app.core.whisper_voice import whisper_processor
 
     """使用 Whisper 模型进行语音转文字"""
     chat_service = ChatService(db)
@@ -68,11 +67,16 @@ def voice_upload_api(
         raise HTTPException(status_code=404, detail="音频文件不存在")
     
     # 验证音频文件
-    if not validate_audio_file(audio_file_path):
+    try:
+        decoded = decode_voice(audio_file_path)
+        if not len(decoded[0]):
+            raise ValueError("Empty recording")
+    except Exception:
         raise HTTPException(status_code=400, detail="音频文件无效或损坏")
     
     # 检查模型是否已初始化（与 transcribe_audio 一致：Processor+Model 或 Pipeline 任一可用即可）
     try:
+        from app.core.whisper_voice import whisper_processor
         has_processor_model = getattr(whisper_processor, "processor", None) and getattr(whisper_processor, "model", None)
         if not has_processor_model and not getattr(whisper_processor, "pipe", None):
             logging.error(f"Whisper模型未初始化，无法进行转录。设备: {getattr(whisper_processor, 'device', 'Unknown')}, 模型: {getattr(whisper_processor, 'model_name', 'Unknown')}")
@@ -83,7 +87,7 @@ def voice_upload_api(
             })
         
         # 使用 Whisper 模型进行转录
-        transcribed_text = whisper_processor.transcribe_audio(audio_file_path)
+        transcribed_text = whisper_processor.transcribe_audio(audio_file_path, decoded=decoded)
         
         if not transcribed_text:
             logging.warning(f"语音转录结果为空，文件: {dto.file_name}, 路径: {audio_file_path}")
@@ -115,7 +119,6 @@ def standalone_voice_translate_api(
     db: Session = Depends(get_db),
     account_id: str = Depends(get_current_account),
 ):
-    from app.core.whisper_voice import whisper_processor
 
     """独立的语音转文字接口，不需要会话ID"""
     # 构建完整的音频文件路径
@@ -125,11 +128,16 @@ def standalone_voice_translate_api(
         raise HTTPException(status_code=404, detail="音频文件不存在")
     
     # 验证音频文件
-    if not validate_audio_file(audio_file_path):
+    try:
+        decoded = decode_voice(audio_file_path)
+        if not len(decoded[0]):
+            raise ValueError("Empty recording")
+    except Exception:
         raise HTTPException(status_code=400, detail="音频文件无效或损坏")
     
     # 检查模型是否已初始化（Processor+Model 或 Pipeline 任一可用即可）
     try:
+        from app.core.whisper_voice import whisper_processor
         has_processor_model = getattr(whisper_processor, "processor", None) and getattr(whisper_processor, "model", None)
         if not has_processor_model and not getattr(whisper_processor, "pipe", None):
             logging.error(f"Whisper模型未初始化，无法进行转录。设备: {getattr(whisper_processor, 'device', 'Unknown')}, 模型: {getattr(whisper_processor, 'model_name', 'Unknown')}")
@@ -140,7 +148,7 @@ def standalone_voice_translate_api(
             })
         
         # 使用 Whisper 模型进行转录
-        transcribed_text = whisper_processor.transcribe_audio(audio_file_path)
+        transcribed_text = whisper_processor.transcribe_audio(audio_file_path, decoded=decoded)
         
         if not transcribed_text:
             logging.warning(f"语音转录结果为空(独立接口)，文件: {dto.file_name}, 路径: {audio_file_path}")

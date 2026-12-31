@@ -43,3 +43,16 @@ def validate_audio_file(audio_path: str) -> bool:
         return len(audio_data) > 0
     except Exception:
         return False
+
+
+def decode_voice(audio_path):
+    """Read native 16 kHz recordings directly, with a compatibility decoder for other formats."""
+    try:
+        import soundfile as sf
+        with sf.SoundFile(audio_path) as audio:
+            if audio.samplerate == 16000 and audio.channels == 1:
+                return audio.read(dtype="float32"), 16000
+    except (ImportError, RuntimeError, OSError, ValueError):
+        pass
+    import librosa
+    return librosa.load(audio_path, sr=16000, mono=True)
