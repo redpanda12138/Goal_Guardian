@@ -22,6 +22,7 @@ from lexical_retriever import CorpusValidationError, LexicalRetriever
 from prompt_guard import build_coach_prompt, safe_coach_reply
 from tool_catalog import openai_tool_catalog
 from adaptive_agent import generate_stage_reply
+from coach_dialogue import STYLE, follow_up
 
 # === Configuration ===
 MMA_URL = "http://mma:8000/patient_goals"
@@ -673,7 +674,7 @@ async def _receive_message_locked(data):
             user_input,
             f'Encourage deeper reflection. Ask about any challenges with "{selected_goal}" and what the client learned about themselves. Do not use their name, and rephrase the goal instead of naming it directly.',
         )
-        assistant_fallback = "What challenges came up as you worked on it, and what did you learn about yourself through that?"
+        assistant_fallback = "What got in the way, if anything?"
     elif turn_index == 10:
         assistant_prompt = build_coach_prompt(
             user_input,
@@ -697,7 +698,7 @@ async def _receive_message_locked(data):
     retrieval_results = []
     if turn_index < 13:
         full_prompt = [
-                {"role": "system", "content": "You are a warm, empathetic health coach helping a patient review their SMART goals."},
+                {"role": "system", "content": "Help review the client's SMART goal. " + STYLE},
                 *chat_history,
                 {"role": "user", "content": assistant_prompt}
         ]
@@ -737,6 +738,8 @@ async def _receive_message_locked(data):
         except Exception as e:
             print(f"Error calling AI service in GRA receive_message: {e}", flush=True)
             assistant_reply = assistant_fallback
+        if 7 <= turn_index <= 11:
+            assistant_reply = follow_up(assistant_reply, chat_history, assistant_fallback)
         chat_history.append({"role": "assistant", "content": assistant_reply})
         assistant_persisted = await persist_oa_message(
             OA_URL,

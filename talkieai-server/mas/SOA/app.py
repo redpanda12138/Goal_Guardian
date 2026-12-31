@@ -17,6 +17,7 @@ for common_dir in (
 from mas_memory_store import load_json, save_json
 from prompt_guard import build_coach_prompt, safe_coach_reply
 from adaptive_agent import generate_stage_reply
+from coach_dialogue import STYLE, follow_up
 
 # === Configuration ===
 MMA_URL = "http://mma:8000/patient_notes"
@@ -321,7 +322,7 @@ async def _receive_message_locked(data):
     assistant_reply = ""
     if turn_index < 6:
         full_prompt = [
-                {"role": "system", "content": "You are a warm, empathetic health coach opening a session."},
+                {"role": "system", "content": "You are opening a coaching session. " + STYLE},
                 *chat_history,
                 {"role": "user", "content": assistant_prompt}
             ]
@@ -330,6 +331,8 @@ async def _receive_message_locked(data):
         except Exception as e:
             print(f"Error calling AI service in receive_message: {e}", flush=True)
             assistant_reply = assistant_fallback
+        if turn_index in (2, 3, 4):
+            assistant_reply = follow_up(assistant_reply, chat_history, assistant_fallback)
         chat_history.append({"role": "assistant", "content": assistant_reply})
         assistant_persisted = await persist_oa_message(
             OA_URL,
