@@ -2,9 +2,55 @@
 from hashlib import sha256
 import time
 
-from adaptive_policy import MODE, VERSION, DEFAULT_RANGES, assess_transition, stage_range
+from adaptive_policy import MODE, VERSION, DEFAULT_RANGES, assess_transition, stage_range, CRITERIA, valid_assessment
 from mas_memory_store import load_json, update_json
 from tool_catalog import valid_adaptive_tool_call
+from coach_dialogue import question
+
+
+def focused_question(stage, assessment, history):
+    """Ask for only one missing detail using validated review evidence."""
+    ids = {m["id"] for m in history if m.get("review_evidence") is not False}
+    if not valid_assessment(stage, assessment, ids):
+        return "Which part would you like to focus on?"
+    recent = {question(m["content"]) for m in history[-10:] if m["role"] == "assistant"}
+    prompts = {
+        "current_context": "How are things going for you today?",
+        "willingness": "Would you like to review a goal now?",
+        "selected_goal": "Which of your goals would you like to focus on?",
+        "progress": "What happened the last time you tried it?",
+        "barriers": "Did anything get in the way, or did it go as planned?",
+        "next_action": "What would you like to keep or change next week?",
+        "recap": "What should the recap highlight?",
+        "corrections": "What would you change in that recap, if anything?",
+        "closure_ack": "Are you ready to finish here?",
+    }
+    zh = any("\u4e00" <= char <= "\u9fff" for char in history[-1]["content"])
+    if zh:
+        prompts = {
+            "current_context": "你今天状态怎么样？", "willingness": "现在想一起回顾目标吗？",
+            "selected_goal": "这次想先聊哪个目标？", "progress": "上一次尝试时进展怎么样？",
+            "barriers": "过程中有没有碰到什么困难？", "next_action": "下周想保持原计划，还是调整一下？",
+            "recap": "这次回顾里最想记下什么？", "corrections": "刚才的总结有哪里需要改吗？",
+            "closure_ack": "今天就聊到这里好吗？",
+        }
+    for key in CRITERIA[stage]:
+        if not assessment["criteria"][key] and question(prompts[key]) not in recent:
+            return prompts[key]
+    choices = {
+        "SOA": ("What would make this conversation useful today?", "Where would you like to begin?"),
+        "GRA": ("Before summarising, what would you most like to remember?",
+                "What would make your plan easier on a difficult day?",
+                "What support, if any, would be useful?"),
+        "SCA": ("Is there anything else you want included?",),
+    }
+    if zh:
+        options = {"SOA": ("你希望今天的对话能帮你解决什么？", "想从哪里说起？"),
+                   "GRA": ("这周最值得记住的是什么？", "忙的时候，怎样做会更容易？", "你希望得到什么支持？"),
+                   "SCA": ("还有什么想补充的吗？",)}
+        return next((line for line in options[stage] if question(line) not in recent), "这部分我们可以先放下。")
+    return next((line for line in choices[stage] if question(line) not in recent),
+                "We can leave that there if you prefer.")
 
 
 def identity(state):
@@ -128,10 +174,12 @@ class AdaptiveWorkflow:
                 message = output.get("assistant_message")
                 if not isinstance(message, str) or not message.strip():
                     message = "Could you clarify that before the review continues?"
-                if not knowledge_turn and decision["next_agent"] == stage and isinstance(assessment, dict) and assessment.get("decision") == "advance":
-                    message = {"SOA": "Before reviewing your goal, could you tell me more about how you are feeling and whether you are ready?",
-                        "GRA": "Before summarising, could you clarify your progress, any barriers, and your next step?",
-                        "SCA": "Is the recap accurate, and are you ready to end this review?"}[stage]
+                if not knowledge_turn and decision["next_agent"] == stage and isinstance(assessment, dict):
+                    repeated = output.get("turn_kind") != "mixed_review" and question(message) and any(
+                        m["role"] == "assistant" and question(m["content"]) == question(message)
+                        for m in state["chat_history"][-10:])
+                    if assessment.get("decision") == "advance" or repeated:
+                        message = focused_question(stage, assessment, state["chat_history"])
                 if model_message.get("tool_calls"):
                     message = "The requested action could not be prepared. Please clarify what you would like to do."
                 if decision["reason"] == "invalid_assessment":

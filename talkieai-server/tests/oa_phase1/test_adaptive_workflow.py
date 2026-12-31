@@ -33,6 +33,17 @@ def turn(workflow, request_id, ready=True):
     return workflow.finish(request_id, snapshot["revision"], reply(snapshot, ready))
 
 
+def test_repeated_opening_asks_only_about_missing_willingness(workflow):
+    for index in (1, 2):
+        snapshot = workflow.accept(str(index), "Busy with work", 1)
+        output = reply(snapshot, ready=False)
+        output["assistant_message"] = "How are you feeling?"
+        output["assessment"]["criteria"]["current_context"] = True
+        output["assessment"]["evidence"]["current_context"] = [str(index)]
+        result = workflow.finish(str(index), snapshot["revision"], output)
+    assert result["assistant_message"] == "Would you like to review a goal now?"
+
+
 def test_duplicate_turn_replays_without_increment_or_second_handoff(workflow):
     turn(workflow, "r1")
     before = workflow.get()
